@@ -1,8 +1,14 @@
 // swift-tools-version: 6.4
-// The swift-tools-version declares the minimum version of Swift required to build this package.
 
 import PackageDescription
 
 let package = Package(
-    name: "macOsHWstats"
+    name: "macOsHWstats",
+    platforms: [.macOS(.v27)],
+    targets: [
+        .target(name: "HWCore"),
+        .executableTarget(name: "hwprobe", dependencies: ["HWCore"]),
+        .testTarget(name: "HWCoreTests", dependencies: ["HWCore"]),
+    ],
+    swiftLanguageModes: [.v6]
 )
