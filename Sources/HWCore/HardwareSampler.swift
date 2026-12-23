@@ -22,6 +22,8 @@ public actor HardwareSampler {
     private let host = mach_host_self()
     private var cpuTicks: [CPUTicks]?
     private var diskSample: (counters: [UInt64: DiskCounters], time: ContinuousClock.Instant)?
+    // The important-usage query costs several ms, far more than everything else here.
+    private var capacity: (total: Int64?, available: Int64?, time: ContinuousClock.Instant)?
 
     public init() {
         let smc = try? SMC()
@@ -42,7 +44,10 @@ public actor HardwareSampler {
             DiskRate(previous: $0.counters, current: counters, seconds: (now - $0.time) / .seconds(1))
         }
         diskSample = (counters, now)
-        let capacity = readDiskCapacity()
+        if capacity.map({ now - $0.time >= .seconds(15) }) ?? true {
+            let fresh = readDiskCapacity()
+            capacity = (fresh.total, fresh.available, now)
+        }
 
         return HardwareSnapshot(
             date: Date(),
@@ -53,8 +58,8 @@ public actor HardwareSampler {
             gpuLoad: readGPULoad(),
             memory: readMemory(host: host),
             disk: DiskReading(
-                total: capacity.total,
-                available: capacity.available,
+                total: capacity?.total,
+                available: capacity?.available,
                 readBytesPerSecond: rate?.read,
                 writeBytesPerSecond: rate?.write
             ),

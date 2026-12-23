@@ -7,6 +7,7 @@ let package = Package(
     platforms: [.macOS(.v27)],
     targets: [
         .target(name: "HWCore"),
+        .executableTarget(name: "HWStats", dependencies: ["HWCore"]),
         .executableTarget(name: "hwprobe", dependencies: ["HWCore"]),
         .testTarget(name: "HWCoreTests", dependencies: ["HWCore"]),
     ],
