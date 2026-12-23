@@ -7,6 +7,8 @@ final class StatsStore {
     private(set) var cpuHistory: [Double] = []
     private(set) var gpuHistory: [Double] = []
 
+    let helper = HelperClient()
+
     @ObservationIgnored private let sampler = Task.detached { HardwareSampler() }
     @ObservationIgnored private var sampling: Task<Void, Never>?
 
@@ -29,6 +31,7 @@ final class StatsStore {
         self.snapshot = snapshot
         append(snapshot.cpuLoad, to: &cpuHistory)
         append(snapshot.gpuLoad, to: &gpuHistory)
+        Task { await helper.poll() }
     }
 
     private func append(_ value: Double?, to history: inout [Double]) {

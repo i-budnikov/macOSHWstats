@@ -10,8 +10,13 @@ public struct SensorSet: Sendable, Equatable {
     private static let m1CPU = ["Tp09", "Tp0T", "Tp01", "Tp05", "Tp0D", "Tp0H", "Tp0L", "Tp0P", "Tp0X", "Tp0b"]
     private static let m1GPU = ["Tg05", "Tg0D", "Tg0L", "Tg0T"]
 
-    init(smc: SMC, brand: String) {
+    public init(smc: SMC) {
+        let brand = sysctlString("machdep.cpu.brand_string") ?? ""
         self = Self.select(brand: brand, keys: smc.keys(), type: smc.type(of:))
+    }
+
+    public func cpuReading(_ smc: SMC) -> TemperatureReading? {
+        Self.reading(cpu.compactMap(smc.float))
     }
 
     init(cpu: [String], gpu: [String]) {

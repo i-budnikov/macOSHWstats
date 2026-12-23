@@ -8,6 +8,7 @@ let package = Package(
     targets: [
         .target(name: "HWCore"),
         .executableTarget(name: "HWStats", dependencies: ["HWCore"]),
+        .executableTarget(name: "HWStatsHelper", dependencies: ["HWCore"]),
         .executableTarget(name: "hwprobe", dependencies: ["HWCore"]),
         .testTarget(name: "HWCoreTests", dependencies: ["HWCore"]),
     ],

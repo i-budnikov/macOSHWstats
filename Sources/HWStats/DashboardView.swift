@@ -9,16 +9,17 @@ struct DashboardView: View {
     var body: some View {
         let snapshot = store.snapshot
         VStack(spacing: 8) {
-            HeaderStrip(snapshot: snapshot, notchSize: notchSize)
+            HeaderStrip(snapshot: snapshot, notchSize: notchSize, helper: store.helper)
             HStack(spacing: 8) {
                 LoadTile(title: "Процессор", load: snapshot?.cpuLoad, temperature: snapshot?.cpuTemp, history: store.cpuHistory)
                 LoadTile(title: "Видеокарта", load: snapshot?.gpuLoad, temperature: snapshot?.gpuTemp, history: store.gpuHistory)
-                MemoryTile(memory: snapshot?.memory)
+                MemoryTile(memory: snapshot?.memory, helper: store.helper)
                 DiskTile(disk: snapshot?.disk)
             }
             .frame(height: 138)
-            FanSection(fans: snapshot?.fans)
+            FanSection(fans: snapshot?.fans, helper: store.helper)
         }
+        .onAppear { store.helper.refresh() }
         .padding(.horizontal, 18)
         .padding(.bottom, 12)
     }
@@ -27,6 +28,7 @@ struct DashboardView: View {
 private struct HeaderStrip: View {
     let snapshot: HardwareSnapshot?
     let notchSize: CGSize
+    let helper: HelperClient
 
     var body: some View {
         HStack(spacing: 0) {
@@ -43,7 +45,7 @@ private struct HeaderStrip: View {
             HStack(spacing: 10) {
                 Text("\(decimal(snapshot?.watts)) Вт")
                     .accessibilityLabel("Потребляемая мощность \(decimal(snapshot?.watts)) ватт")
-                SettingsMenu()
+                SettingsMenu(helper: helper)
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
         }
@@ -63,6 +65,7 @@ private struct HeaderStrip: View {
 }
 
 private struct SettingsMenu: View {
+    let helper: HelperClient
     @State private var status = SMAppService.mainApp.status
 
     var body: some View {
@@ -70,6 +73,9 @@ private struct SettingsMenu: View {
             Toggle("Запускать при входе", isOn: Binding(get: { status == .enabled }, set: setLaunchAtLogin))
             if status == .requiresApproval {
                 Button("Разрешить в Системных настройках…") { SMAppService.openSystemSettingsLoginItems() }
+            }
+            if helper.isRegistered {
+                Button("Удалить помощник") { Task { await helper.unregister() } }
             }
             Divider()
             Button("Выйти") { NSApp.terminate(nil) }
@@ -93,16 +99,23 @@ private struct SettingsMenu: View {
     }
 }
 
-private struct Tile<Content: View>: View {
+private struct Tile<Content: View, Footer: View>: View {
     let title: String
     let summary: String
     @ViewBuilder let content: Content
+    /// Stays outside the combined accessibility element, so that controls remain reachable.
+    @ViewBuilder var footer: Footer
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
-            content
-            Spacer(minLength: 0)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                content
+                Spacer(minLength: 0)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(title): \(summary)")
+            footer
         }
         .font(.system(size: 11))
         .lineLimit(1)
@@ -110,8 +123,12 @@ private struct Tile<Content: View>: View {
         .padding(9)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(.white.opacity(0.08), in: .rect(cornerRadius: 12))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title): \(summary)")
+    }
+}
+
+extension Tile where Footer == EmptyView {
+    init(title: String, summary: String, @ViewBuilder content: () -> Content) {
+        self.init(title: title, summary: summary, content: content) { EmptyView() }
     }
 }
 
@@ -176,6 +193,7 @@ private struct Sparkline: Shape {
 
 private struct MemoryTile: View {
     let memory: MemoryReading?
+    let helper: HelperClient
 
     var body: some View {
         let used = memory.map { decimal(Double($0.used) / 1_073_741_824) } ?? "—"
@@ -200,6 +218,8 @@ private struct MemoryTile: View {
             if memory?.pressure == .warning || memory?.pressure == .critical {
                 Label("давление: \(pressure)", systemImage: "exclamationmark.triangle.fill").foregroundStyle(color)
             }
+        } footer: {
+            PurgeControl(helper: helper)
         }
     }
 }
@@ -239,7 +259,7 @@ private struct UsageValue: View {
     }
 }
 
-private struct UsageBar: View {
+struct UsageBar: View {
     let fraction: Double?
     let color: Color
 
@@ -255,30 +275,7 @@ private struct UsageBar: View {
     }
 }
 
-private struct FanSection: View {
-    let fans: [FanReading]?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text("Вентиляторы").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
-                Spacer()
-            }
-            if let fans, !fans.isEmpty {
-                HStack(spacing: 16) {
-                    ForEach(fans) { FanView(fan: $0) }
-                }
-            } else {
-                Text(fans == nil ? "—" : "В этом Mac нет вентиляторов").font(.system(size: 12))
-            }
-        }
-        .padding(9)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(.white.opacity(0.08), in: .rect(cornerRadius: 12))
-    }
-}
-
-private struct FanView: View {
+struct FanView: View {
     let fan: FanReading
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 

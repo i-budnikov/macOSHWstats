@@ -27,8 +27,7 @@ public actor HardwareSampler {
 
     public init() {
         let smc = try? SMC()
-        sensors = smc.map { SensorSet(smc: $0, brand: sysctlString("machdep.cpu.brand_string") ?? "") }
-            ?? SensorSet(cpu: [], gpu: [])
+        sensors = smc.map(SensorSet.init(smc:)) ?? SensorSet(cpu: [], gpu: [])
         self.smc = smc
     }
 

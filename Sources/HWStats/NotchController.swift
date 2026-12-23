@@ -105,8 +105,10 @@ final class NotchController: NSObject {
         let pointer = NSEvent.mouseLocation
         let changed = hover.update(
             inHotZone: NotchGeometry.contains(geometry.hotZone, pointer),
+            // A held button keeps the panel up while the slider is dragged past its edge.
             inPanel: hover.isOpen
-                && (isTrackingMenu || NotchGeometry.contains(panel.frame.insetBy(dx: -8, dy: -8), pointer)),
+                && (isTrackingMenu || NSEvent.pressedMouseButtons & 1 != 0
+                    || NotchGeometry.contains(panel.frame.insetBy(dx: -8, dy: -8), pointer)),
             at: ProcessInfo.processInfo.systemUptime
         )
         if changed { apply() }

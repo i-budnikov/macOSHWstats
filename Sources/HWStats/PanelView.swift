@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct PanelView: View {
-    static let size = CGSize(width: 600, height: 270)
+    static let size = CGSize(width: 600, height: 300)
 
     let model: PanelModel
     let store: StatsStore
@@ -29,7 +29,7 @@ struct PanelView: View {
             }
         }
         .frame(width: Self.size.width, height: Self.size.height, alignment: .top)
-        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.35, bounce: 0.18), value: model.isExpanded)
+        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.35, bounce: 0), value: model.isExpanded)
         .environment(\.colorScheme, .dark)
         .fontDesign(.rounded)
         .monospacedDigit()

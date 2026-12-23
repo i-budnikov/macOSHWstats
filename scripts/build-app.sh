@@ -2,15 +2,16 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-executables=(HWStats)
+executables=(HWStats HWStatsHelper)
 app=dist/HWStats.app
 
 swift build -c release
 bin=$(swift build -c release --show-bin-path)
 
 rm -rf "$app"
-mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Library/LaunchDaemons"
 cp Resources/Info.plist "$app/Contents/"
+cp Resources/com.ivanbudnikov.hwstats.helper.plist "$app/Contents/Library/LaunchDaemons/"
 for name in "${executables[@]}"; do cp "$bin/$name" "$app/Contents/MacOS/"; done
 
 identity=${SIGN_IDENTITY:-$(security find-identity -v -p codesigning | awk '/"Apple Development/ {print $2; exit}')}
@@ -20,10 +21,11 @@ if [[ -z $identity ]]; then
 fi
 
 # Nested code has to be signed before the bundle that contains it.
-for name in "${executables[@]}"; do
-    [[ $name == HWStats ]] || codesign --force --options runtime --sign "$identity" "$app/Contents/MacOS/$name"
-done
+codesign --force --options runtime --identifier com.ivanbudnikov.hwstats.helper --sign "$identity" \
+    "$app/Contents/MacOS/HWStatsHelper"
 codesign --force --options runtime --sign "$identity" "$app"
 
-codesign --verify --strict --verbose=2 "$app"
-codesign -dv "$app" 2>&1 | grep -E '^(Identifier|TeamIdentifier)='
+for code in "$app/Contents/MacOS/HWStatsHelper" "$app"; do
+    codesign --verify --strict --verbose=2 "$code"
+    codesign -dv "$code" 2>&1 | grep -E '^(Identifier|TeamIdentifier)='
+done

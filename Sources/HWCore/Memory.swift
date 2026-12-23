@@ -12,6 +12,12 @@ public struct MemoryReading: Sendable, Equatable {
     public let cached: UInt64
     public let swapUsed: UInt64?
     public let pressure: MemoryPressure?
+
+    public static func current() -> MemoryReading? {
+        let host = mach_host_self()
+        defer { mach_port_deallocate(mach_task_self_, host) }
+        return readMemory(host: host)
+    }
 }
 
 func readMemory(host: host_t) -> MemoryReading? {
