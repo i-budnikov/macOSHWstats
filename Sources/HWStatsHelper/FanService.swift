@@ -16,16 +16,7 @@ actor FanService {
     nonisolated let queue = DispatchSerialQueue(label: HelperService.helperIdentifier)
     nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
 
-    private let smc: SMC
-    private let controller: FanController
-    private let sensors: SensorSet
-
-    private var mode = FanMode.auto
-    private var message: String?
-    private var fanGuard = FanGuard()
-    private var owner: ObjectIdentifier?
-    private var clients: Set<ObjectIdentifier> = []
-    private var restoreFailed = false
+    private let session: FanSession<ObjectIdentifier>
     private var ticker: (any DispatchSourceTimer)?
     private var idleExit: DispatchWorkItem?
     private var purging: Process?
@@ -34,9 +25,14 @@ actor FanService {
 
     init() throws {
         let smc = try SMC()
-        self.smc = smc
-        controller = FanController(hardware: smc)
-        sensors = SensorSet(smc: smc)
+        let sensors = SensorSet(smc: smc)
+        session = FanSession(
+            controller: FanController(hardware: smc),
+            cpuAverage: { sensors.cpuReading(smc)?.average },
+            onError: { stage, error in
+                log.error("\(stage, privacy: .public) failed: \(String(describing: error))")
+            }
+        )
     }
 
     nonisolated func enqueue(_ work: @escaping @Sendable (isolated FanService) -> Void) {
@@ -45,48 +41,31 @@ actor FanService {
 
     func start() {
         // A previous instance may have crashed with the fans under manual control.
-        restore()
+        session.reset()
         watchSignals()
         watchPower()
-        scheduleIdleExit()
+        sync()
     }
 
     func connected(_ client: ObjectIdentifier) {
-        clients.insert(client)
-        idleExit?.cancel()
+        session.connected(client)
+        sync()
     }
 
     func disconnected(_ client: ObjectIdentifier) {
-        clients.remove(client)
-        if owner == client { returnToAuto(nil) }
-        scheduleIdleExit()
+        session.disconnected(client)
+        sync()
     }
 
     func setFanMode(_ data: Data, client: ObjectIdentifier) -> String? {
         guard let requested = try? JSONDecoder().decode(FanMode.self, from: data) else { return "Неизвестный режим" }
-        guard clients.contains(client) else { return "Соединение закрыто" }
-        if requested == .auto {
-            returnToAuto(nil)
-            return restoreFailed ? "Не удалось вернуть режим «Авто», повторяю" : nil
-        }
-        if let refusal = FanGuard.canEnter(requested, cpuAverage: cpuAverage()) { return refusal.message }
-        do {
-            try controller.apply(requested)
-        } catch {
-            log.error("apply failed: \(String(describing: error))")
-            returnToAuto(nil)
-            return FanControlError.message(for: error)
-        }
-        mode = requested
-        message = nil
-        owner = client
-        fanGuard = FanGuard()
-        startTicker()
-        return nil
+        let error = session.setMode(requested, client: client)
+        sync()
+        return error
     }
 
     func status() -> Data? {
-        try? JSONEncoder().encode(FanStatus(mode: mode, message: message))
+        try? JSONEncoder().encode(session.status)
     }
 
     func purge(reply: @escaping @Sendable (String?) -> Void) {
@@ -97,7 +76,7 @@ actor FanService {
             let succeeded = finished.terminationReason == .exit && finished.terminationStatus == 0
             self.enqueue { service in
                 service.purging = nil
-                service.scheduleIdleExit()
+                service.sync()
                 reply(succeeded ? nil : "Очистка не удалась")
             }
         }
@@ -107,6 +86,7 @@ actor FanService {
             return reply("Не удалось запустить purge")
         }
         purging = process
+        sync()
         queue.asyncAfter(deadline: .now() + 60) {
             self.assumeIsolated { service in
                 if let running = service.purging, running.processIdentifier == process.processIdentifier {
@@ -116,58 +96,26 @@ actor FanService {
         }
     }
 
-    private func cpuAverage() -> Double? {
-        sensors.cpuReading(smc)?.average
-    }
-
-    private func returnToAuto(_ reason: String?) {
-        mode = .auto
-        owner = nil
-        message = reason
-        restore()
-    }
-
-    private func restore() {
-        do {
-            try controller.restoreAuto()
-            restoreFailed = false
-        } catch FanControlError.noFans {
-            restoreFailed = false
-        } catch {
-            log.error("restore failed: \(String(describing: error))")
-            restoreFailed = true
-        }
-        if restoreFailed {
-            startTicker()
-        } else {
+    /// Brings the timers in line with the session.
+    private func sync() {
+        if !session.needsTicks {
             ticker?.cancel()
             ticker = nil
+        } else if ticker == nil {
+            let timer = DispatchSource.makeTimerSource(queue: queue)
+            timer.schedule(deadline: .now() + 2, repeating: 2)
+            timer.setEventHandler { @Sendable in
+                self.assumeIsolated { service in
+                    service.session.tick()
+                    service.sync()
+                }
+            }
+            timer.resume()
+            ticker = timer
         }
-        scheduleIdleExit()
-    }
 
-    private func startTicker() {
-        guard ticker == nil else { return }
-        let timer = DispatchSource.makeTimerSource(queue: queue)
-        timer.schedule(deadline: .now() + 2, repeating: 2)
-        timer.setEventHandler { @Sendable in self.assumeIsolated { $0.tick() } }
-        timer.resume()
-        ticker = timer
-    }
-
-    private func tick() {
-        if mode == .auto {
-            if restoreFailed { restore() }
-        } else if let trip = fanGuard.check(mode, cpuAverage: cpuAverage()) {
-            returnToAuto(trip.message)
-        } else if !controller.isStillManual() {
-            returnToAuto("Система вернула себе управление вентиляторами")
-        }
-    }
-
-    private func scheduleIdleExit() {
         idleExit?.cancel()
-        guard clients.isEmpty, mode == .auto, !restoreFailed, purging == nil else { return }
+        guard session.canExit, purging == nil else { return }
         let work = DispatchWorkItem { @Sendable in exit(0) }
         idleExit = work
         queue.asyncAfter(deadline: .now() + 30, execute: work)
@@ -179,9 +127,9 @@ actor FanService {
             let source = DispatchSource.makeSignalSource(signal: number, queue: queue)
             source.setEventHandler { @Sendable in
                 self.assumeIsolated { service in
-                    service.returnToAuto(nil)
+                    service.session.reset()
                     // A failure exit makes launchd start us again, which retries the reset.
-                    exit(service.restoreFailed ? 1 : 0)
+                    exit(service.session.restoreFailed ? 1 : 0)
                 }
             }
             source.resume()
@@ -209,7 +157,8 @@ actor FanService {
     private func power(_ type: UInt32, id: Int) {
         switch type {
         case systemWillSleep:
-            if mode != .auto { returnToAuto("Mac уходил в сон, вентиляторы снова в режиме «Авто»") }
+            session.willSleep()
+            sync()
             IOAllowPowerChange(powerPort, id)
         case canSystemSleep:
             IOAllowPowerChange(powerPort, id)

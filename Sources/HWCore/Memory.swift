@@ -30,14 +30,27 @@ func readMemory(host: host_t) -> MemoryReading? {
     }
     guard status == KERN_SUCCESS, let total = sysctlValue("hw.memsize", UInt64(0)) else { return nil }
     let page = UInt64(getpagesize())
-    let internalPages = UInt64(stats.internal_page_count)
-    let purgeable = UInt64(stats.purgeable_count)
-    let appPages = internalPages > purgeable ? internalPages - purgeable : 0
+    let bytes = memoryBytes(
+        internalPages: UInt64(stats.internal_page_count),
+        purgeable: UInt64(stats.purgeable_count),
+        wired: UInt64(stats.wire_count),
+        compressor: UInt64(stats.compressor_page_count),
+        external: UInt64(stats.external_page_count),
+        pageSize: page
+    )
     return MemoryReading(
         total: total,
-        used: (appPages + UInt64(stats.wire_count) + UInt64(stats.compressor_page_count)) * page,
-        cached: (UInt64(stats.external_page_count) + purgeable) * page,
+        used: bytes.used,
+        cached: bytes.cached,
         swapUsed: sysctlValue("vm.swapusage", xsw_usage())?.xsu_used,
         pressure: sysctlValue("kern.memorystatus_vm_pressure_level", Int32(0)).flatMap(MemoryPressure.init)
     )
+}
+
+/// "Used" is what Activity Monitor counts: app memory (internal − purgeable), wired and compressed.
+func memoryBytes(
+    internalPages: UInt64, purgeable: UInt64, wired: UInt64, compressor: UInt64, external: UInt64, pageSize: UInt64
+) -> (used: UInt64, cached: UInt64) {
+    let appPages = internalPages > purgeable ? internalPages - purgeable : 0
+    return ((appPages + wired + compressor) * pageSize, (external + purgeable) * pageSize)
 }
