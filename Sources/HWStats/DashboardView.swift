@@ -284,15 +284,12 @@ struct FanView: View {
         let state = fan.isSpinning ? "вращается" : "стоит"
         let rpm = "\(Int(fan.rpm.rounded())) об/мин"
         HStack(spacing: 8) {
-            Image(systemName: "fan.fill")
-                .font(.system(size: 22))
-                .symbolEffect(
-                    .rotate.byLayer,
-                    // Coarse steps, so that rpm jitter does not restart the effect.
-                    options: .repeat(.continuous).speed(0.3 + (fraction * 4).rounded() / 4),
-                    isActive: fan.isSpinning && !reduceMotion
-                )
-                .foregroundStyle(fan.isSpinning ? .primary : .secondary)
+            FanIcon(
+                // Coarse steps, so that rpm jitter does not restart the animation.
+                turnsPerSecond: fan.isSpinning && !reduceMotion ? 0.3 + (fraction * 4).rounded() / 4 : 0,
+                isDimmed: !fan.isSpinning
+            )
+            .frame(width: 30, height: 30)
             VStack(alignment: .leading, spacing: 3) {
                 HStack {
                     Text(rpm).font(.system(size: 13, weight: .semibold))
