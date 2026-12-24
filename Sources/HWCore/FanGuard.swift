@@ -49,7 +49,7 @@ public struct FanGuard: Sendable {
 
     private static func limits(_ mode: FanMode) -> (enterBelow: Double, tripAt: Double)? {
         switch mode {
-        case .off: (70, 80)
+        case .off: (65, 75)
         case .manual: (95, 95)
         case .auto, .max: nil
         }

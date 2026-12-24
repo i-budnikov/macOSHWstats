@@ -2,8 +2,8 @@ import Testing
 @testable import HWCore
 
 @Test func guardEntryBoundaries() {
-    #expect(FanGuard.canEnter(.off, cpuAverage: 69.9) == nil)
-    #expect(FanGuard.canEnter(.off, cpuAverage: 70) == .tooHot(cpu: 70, limit: 70))
+    #expect(FanGuard.canEnter(.off, cpuAverage: 64.9) == nil)
+    #expect(FanGuard.canEnter(.off, cpuAverage: 65) == .tooHot(cpu: 65, limit: 65))
     #expect(FanGuard.canEnter(.manual(0.5), cpuAverage: 94.9) == nil)
     #expect(FanGuard.canEnter(.manual(0.5), cpuAverage: 95) == .tooHot(cpu: 95, limit: 95))
     #expect(FanGuard.canEnter(.off, cpuAverage: nil) == .noTemperature)
@@ -12,7 +12,7 @@ import Testing
     #expect(FanGuard.canEnter(.auto, cpuAverage: 110) == nil)
 }
 
-@Test(arguments: [(FanMode.off, 80.0), (.manual(0.3), 95)])
+@Test(arguments: [(FanMode.off, 75.0), (.manual(0.3), 95)])
 func guardTripBoundaries(mode: FanMode, limit: Double) {
     var fanGuard = FanGuard()
     let below = fanGuard.check(mode, cpuAverage: limit - 0.1)
