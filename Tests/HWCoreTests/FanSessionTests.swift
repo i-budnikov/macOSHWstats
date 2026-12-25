@@ -143,3 +143,133 @@ func modeSurvivesJSON(mode: FanMode) throws {
     #expect(FanGuard.Refusal.tooHot(cpu: 65, limit: 65).message == "Процессор 65°: режим доступен только ниже 65°")
     #expect(FanGuard.Trip.overheated(cpu: 75).message == "Процессор нагрелся до 75°, вентиляторы снова в режиме «Авто»")
 }
+
+private let cooledDown = FanStatus(mode: .auto, message: FanGuard.Trip.cooledDown(cpu: 54).message)
+
+extension Rig {
+    /// One tick per reading.
+    func tick(_ readings: [Double?]) {
+        for reading in readings {
+            cpu = reading
+            session.tick()
+        }
+    }
+
+    func cool(_ ticks: Int) {
+        tick(Array(repeating: 54, count: ticks))
+    }
+}
+
+@Test func jitterAtTheLimitCannotSlipIntoManual() {
+    let rig = Rig()
+    for reading in [96.0, 94, 96, 93] {
+        rig.cpu = reading
+        let error = rig.session.setMode(.manual(0.5), client: 1)
+        #expect(error == FanGuard.Refusal.tooHot(cpu: reading, limit: 80).message)
+        #expect(rig.session.status.mode == .auto)
+    }
+    #expect(rig.fans.writes.isEmpty)
+}
+
+@Test(arguments: [FanMode.max, .manual(0.5)])
+func cooledDownAfterFiveTicksBelow55(mode: FanMode) {
+    let rig = Rig()
+    rig.cpu = 77
+    rig.enter(mode)
+    rig.tick([70, 55])
+    rig.cool(4)
+    #expect(rig.session.status.mode == mode)
+    rig.cool(1)
+    #expect(rig.session.status == cooledDown)
+    #expect(rig.fans.writes == restored)
+}
+
+@Test func maxChosenWhileVeryHotReturnsOnceCool() {
+    let rig = Rig()
+    rig.cpu = 99
+    rig.enter(.max)
+    rig.cool(4)
+    #expect(rig.session.status.mode == .max)
+    rig.cool(1)
+    #expect(rig.session.status == cooledDown)
+}
+
+@Test(arguments: [60.0, nil] as [Double?])
+func aWarmOrMissingReadingRestartsTheCount(interruption: Double?) {
+    let rig = Rig()
+    rig.cpu = 99
+    rig.enter(.max)
+    rig.tick([54, 54, interruption])
+    rig.cool(4)
+    #expect(rig.session.status.mode == .max)
+    rig.cool(1)
+    #expect(rig.session.status == cooledDown)
+}
+
+@Test func maxOnACoolMacStays() {
+    let rig = Rig()
+    rig.cpu = 45
+    rig.enter(.max)
+    rig.tick(Array(repeating: 45, count: 100))
+    #expect(rig.session.status == FanStatus(mode: .max))
+}
+
+@Test func heatSeenOnlyOnATickStartsTheEpisode() {
+    let rig = Rig()
+    rig.cpu = 45
+    rig.enter(.max)
+    rig.tick([75])
+    rig.cool(5)
+    #expect(rig.session.status == cooledDown)
+}
+
+@Test(arguments: [FanMode.max, .manual(0.9)])
+func changingSpeedKeepsTheEpisodeButRestartsTheCount(next: FanMode) {
+    let rig = Rig()
+    rig.cpu = 77
+    rig.enter(.manual(0.5))
+    rig.cool(3)
+    rig.enter(next)
+    rig.cool(4)
+    #expect(rig.session.status.mode == next)
+    rig.cool(1)
+    #expect(rig.session.status == cooledDown)
+}
+
+@Test func refusedChangeKeepsTheEpisode() {
+    let rig = Rig()
+    rig.cpu = 85
+    rig.enter(.max)
+    #expect(rig.session.setMode(.manual(0.5), client: 1) != nil)
+    rig.cool(5)
+    #expect(rig.session.status == cooledDown)
+}
+
+@Test(arguments: [FanMode.auto, .off])
+func autoAndOffEndTheEpisode(between: FanMode) {
+    let rig = Rig()
+    rig.cpu = 99
+    rig.enter(.max)
+    rig.cpu = 50
+    rig.enter(between)
+    rig.enter(.max)
+    rig.cool(10)
+    #expect(rig.session.status.mode == .max)
+}
+
+@Test func temperatureIsReadOncePerRequest() {
+    var reads = 0
+    let session = FanSession<Int>(controller: FanController(hardware: FakeFans())) {
+        reads += 1
+        return 50
+    }
+    session.connected(1)
+    #expect(session.setMode(.manual(0.5), client: 1) == nil)
+    #expect(reads == 1)
+}
+
+@Test func coolDownAndManualLimitMessages() {
+    #expect(FanGuard.Trip.cooledDown(cpu: 54.4).message == "Процессор остыл до 54°, вентиляторы снова в режиме «Авто»")
+    #expect(FanGuard.Refusal.tooHot(cpu: 93, limit: 80).message == "Процессор 93°: режим доступен только ниже 80°")
+    #expect(FanGuard.Trip.overheated(cpu: 90).message == "Процессор нагрелся до 90°, вентиляторы снова в режиме «Авто»")
+}

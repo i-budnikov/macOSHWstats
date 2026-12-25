@@ -31,7 +31,8 @@ actor FanService {
             cpuAverage: { sensors.cpuReading(smc)?.average },
             onError: { stage, error in
                 log.error("\(stage, privacy: .public) failed: \(String(describing: error))")
-            }
+            },
+            onTransition: { log.notice("\($0, privacy: .public)") }
         )
     }
 

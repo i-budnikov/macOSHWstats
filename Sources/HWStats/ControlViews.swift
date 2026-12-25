@@ -73,7 +73,8 @@ private struct FanControls: View {
     var body: some View {
         switch helper.status {
         case .enabled:
-            if case .manual = helper.mode {
+            // Not while the request is pending: a refused one would flash the slider.
+            if case .manual = helper.mode, case .manual = helper.confirmedMode {
                 Slider(value: $fraction, in: 0...1) { editing in
                     if !editing { send(.manual(fraction)) }
                 }

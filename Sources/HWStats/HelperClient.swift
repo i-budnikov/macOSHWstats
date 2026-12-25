@@ -19,6 +19,8 @@ final class HelperClient {
     @ObservationIgnored private var requests = 0
 
     var mode: FanMode { requestedMode ?? fanStatus.mode }
+    /// What the helper last reported, without the pending request.
+    var confirmedMode: FanMode { fanStatus.mode }
     var message: String? { errorMessage ?? fanStatus.message }
     var isRegistered: Bool { status == .enabled || status == .requiresApproval }
 
@@ -79,6 +81,8 @@ final class HelperClient {
         guard fanStatus.mode != .auto, requestedMode == nil else { return }
         let request = requests
         guard let fresh = await fetchStatus(), request == requests else { return }
+        // An old refusal must not hide why the helper has just changed the mode.
+        if fresh.mode != fanStatus.mode { errorMessage = nil }
         fanStatus = fresh
         releaseIfIdle()
     }
