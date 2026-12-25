@@ -41,22 +41,33 @@ func readNetworkCounters() -> [String: NetworkCounters]? {
     var buffer = [UInt8](repeating: 0, count: size)
     guard sysctl(&mib, u_int(mib.count), &buffer, &size, nil, 0) == 0 else { return nil }
 
+    return buffer.withUnsafeBytes { parseNetworkCounters(UnsafeRawBufferPointer(rebasing: $0.prefix(size))) }
+}
+
+/// Walks the routing messages of `NET_RT_IFLIST2`.
+func parseNetworkCounters(_ bytes: UnsafeRawBufferPointer) -> [String: NetworkCounters] {
+    let headerSize = MemoryLayout<if_msghdr2>.size
+    // `sockaddr_dl` up to the name: length, family, index (2 bytes), type, name, address and selector lengths.
+    let familyOffset = 1, nameLengthOffset = 5, nameOffset = 8
     var result: [String: NetworkCounters] = [:]
-    buffer.withUnsafeBytes { bytes in
-        var offset = 0
-        // Every routing message starts with its length (2 bytes), version and type.
-        while offset + 4 <= size {
-            let length = Int(bytes.loadUnaligned(fromByteOffset: offset, as: UInt16.self))
-            guard length > 0, offset + length <= size else { break }
-            defer { offset += length }
-            guard Int32(bytes[offset + 3]) == RTM_IFINFO2, length >= MemoryLayout<if_msghdr2>.size else { continue }
-            let message = bytes.loadUnaligned(fromByteOffset: offset, as: if_msghdr2.self)
-            var nameBuffer = [CChar](repeating: 0, count: Int(IF_NAMESIZE))
-            guard if_indextoname(UInt32(message.ifm_index), &nameBuffer) != nil else { continue }
-            let name = String(decoding: nameBuffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
-            guard isPhysicalInterface(name) else { continue }
-            result[name] = NetworkCounters(received: message.ifm_data.ifi_ibytes, sent: message.ifm_data.ifi_obytes)
-        }
+    var offset = 0
+    // Every routing message starts with its length (2 bytes), version and type.
+    while offset + 4 <= bytes.count {
+        let length = Int(bytes.loadUnaligned(fromByteOffset: offset, as: UInt16.self))
+        guard length > 0, offset + length <= bytes.count else { break }
+        defer { offset += length }
+        guard Int32(bytes[offset + 3]) == RTM_IFINFO2, length >= headerSize + nameOffset else { continue }
+        let message = bytes.loadUnaligned(fromByteOffset: offset, as: if_msghdr2.self)
+        // The link address comes first only if no address with a lower bit is present.
+        guard message.ifm_addrs & (RTA_IFP * 2 - 1) == RTA_IFP else { continue }
+        let link = offset + headerSize
+        let nameLength = Int(bytes[link + nameLengthOffset])
+        guard Int32(bytes[link + familyOffset]) == AF_LINK, nameLength > 0,
+              headerSize + nameOffset + nameLength <= length
+        else { continue }
+        let name = String(decoding: bytes[(link + nameOffset)..<(link + nameOffset + nameLength)], as: UTF8.self)
+        guard isPhysicalInterface(name) else { continue }
+        result[name] = NetworkCounters(received: message.ifm_data.ifi_ibytes, sent: message.ifm_data.ifi_obytes)
     }
     return result
 }

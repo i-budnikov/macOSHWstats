@@ -1,3 +1,4 @@
+import Darwin
 import Testing
 @testable import HWCore
 
@@ -42,7 +43,16 @@ private func counters(_ received: UInt64, _ sent: UInt64) -> NetworkCounters {
     #expect(SensorSet.batteryReading([]) == nil)
 }
 
-@Test func liveNetworkCounters() throws {
+@Test func liveNetworkCountersCoverEveryEnInterface() throws {
     let counters = try #require(readNetworkCounters())
+    let list = try #require(if_nameindex())
+    defer { if_freenameindex(list) }
+    var names: Set<String> = []
+    var entry = list
+    while entry.pointee.if_index != 0, let name = entry.pointee.if_name {
+        names.insert(String(cString: name))
+        entry += 1
+    }
     #expect(!counters.isEmpty)
+    #expect(Set(counters.keys) == names.filter(isPhysicalInterface))
 }

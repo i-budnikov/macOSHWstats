@@ -32,23 +32,32 @@ struct DiskRate: Sendable, Equatable {
     }
 }
 
-func readDiskCounters() -> [UInt64: DiskCounters] {
+private func isDiskImage(_ service: io_service_t) -> Bool {
+    let characteristics = IORegistryEntrySearchCFProperty(
+        service, kIOServicePlane, "Protocol Characteristics" as CFString, kCFAllocatorDefault,
+        IOOptionBits(kIORegistryIterateParents | kIORegistryIterateRecursively)
+    ) as? [String: Any]
+    return characteristics?["Physical Interconnect"] as? String == "Virtual Interface"
+}
+
+/// `imageCache` remembers, by registry entry ID, which drives are disk images: the parent search is not free.
+func readDiskCounters(imageCache: inout [UInt64: Bool]) -> [UInt64: DiskCounters] {
     var result: [UInt64: DiskCounters] = [:]
+    var present: [UInt64: Bool] = [:]
     forEachService("IOBlockStorageDriver") { service in
-        let characteristics = IORegistryEntrySearchCFProperty(
-            service, kIOServicePlane, "Protocol Characteristics" as CFString, kCFAllocatorDefault,
-            IOOptionBits(kIORegistryIterateParents | kIORegistryIterateRecursively)
-        ) as? [String: Any]
-        // Disk images would count the same I/O twice.
-        guard characteristics?["Physical Interconnect"] as? String != "Virtual Interface" else { return }
         var id: UInt64 = 0
-        guard IORegistryEntryGetRegistryEntryID(service, &id) == KERN_SUCCESS,
+        guard IORegistryEntryGetRegistryEntryID(service, &id) == KERN_SUCCESS else { return }
+        let isImage = imageCache[id] ?? isDiskImage(service)
+        present[id] = isImage
+        // Disk images would count the same I/O twice.
+        guard !isImage,
               let statistics = property(service, "Statistics"),
               let read = statistics["Bytes (Read)"] as? NSNumber,
               let written = statistics["Bytes (Write)"] as? NSNumber
         else { return }
         result[id] = DiskCounters(read: read.uint64Value, written: written.uint64Value)
     }
+    imageCache = present
     return result
 }
 

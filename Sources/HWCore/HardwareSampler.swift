@@ -10,13 +10,32 @@ public struct HardwareSnapshot: Sendable {
     public let gpuTemp: TemperatureReading?
     public let gpuLoad: Double?
     public let memory: MemoryReading?
-    public let disk: DiskReading
+    public private(set) var disk: DiskReading
     public let network: NetworkReading
     /// Nil on Macs without a battery.
     public let batteryTemp: Double?
+    public private(set) var fans: [FanReading]
+    public private(set) var watts: Double?
+    public let thermalState: ProcessInfo.ThermalState
+
+    public mutating func apply(_ details: HardwareDetails) {
+        fans = details.fans
+        watts = details.watts
+        disk = DiskReading(
+            total: details.diskTotal,
+            available: details.diskAvailable,
+            readBytesPerSecond: disk.readBytesPerSecond,
+            writeBytesPerSecond: disk.writeBytesPerSecond
+        )
+    }
+}
+
+/// Readings that only the open panel shows.
+public struct HardwareDetails: Sendable, Equatable {
     public let fans: [FanReading]
     public let watts: Double?
-    public let thermalState: ProcessInfo.ThermalState
+    public let diskTotal: Int64?
+    public let diskAvailable: Int64?
 }
 
 public actor HardwareSampler {
@@ -28,6 +47,8 @@ public actor HardwareSampler {
     private var networkSample: (counters: [String: NetworkCounters], time: ContinuousClock.Instant)?
     // The important-usage query costs several ms, far more than everything else here.
     private var capacity: (total: Int64?, available: Int64?, time: ContinuousClock.Instant)?
+    private var diskImageCache: [UInt64: Bool] = [:]
+    private var lastDetails: HardwareDetails?
 
     public init() {
         let smc = try? SMC()
@@ -35,13 +56,14 @@ public actor HardwareSampler {
         self.smc = smc
     }
 
-    public func sample() -> HardwareSnapshot {
+    /// With `detailed` off, the fans, power and disk capacity are the ones read last.
+    public func sample(detailed: Bool = true) -> HardwareSnapshot {
         let ticks = readCPUTicks(host: host)
         var load: CPULoad?
         if let cpuTicks, let ticks { load = CPULoad(previous: cpuTicks, current: ticks) }
         cpuTicks = ticks
 
-        let counters = readDiskCounters()
+        let counters = readDiskCounters(imageCache: &diskImageCache)
         let now = ContinuousClock.now
         let rate = diskSample.flatMap {
             DiskRate(previous: $0.counters, current: counters, seconds: (now - $0.time) / .seconds(1))
@@ -55,10 +77,7 @@ public actor HardwareSampler {
             }
             networkSample = (counters, now)
         }
-        if capacity.map({ now - $0.time >= .seconds(15) }) ?? true {
-            let fresh = readDiskCapacity()
-            capacity = (fresh.total, fresh.available, now)
-        }
+        let details = if !detailed, let lastDetails { lastDetails } else { details() }
 
         return HardwareSnapshot(
             date: Date(),
@@ -69,8 +88,8 @@ public actor HardwareSampler {
             gpuLoad: readGPULoad(),
             memory: readMemory(host: host),
             disk: DiskReading(
-                total: capacity?.total,
-                available: capacity?.available,
+                total: details.diskTotal,
+                available: details.diskAvailable,
                 readBytesPerSecond: rate?.read,
                 writeBytesPerSecond: rate?.write
             ),
@@ -81,10 +100,27 @@ public actor HardwareSampler {
             batteryTemp: smc.flatMap { smc in
                 SensorSet.batteryReading(["TB0T", "TB1T", "TB2T"].compactMap(smc.float))
             },
-            fans: smc?.fans() ?? [],
-            watts: smc?.float("PSTR"),
+            fans: details.fans,
+            watts: details.watts,
             thermalState: ProcessInfo.processInfo.thermalState
         )
+    }
+
+    /// Reads them now; the disk capacity at most every 15 s.
+    public func details() -> HardwareDetails {
+        let now = ContinuousClock.now
+        if capacity.map({ now - $0.time >= .seconds(15) }) ?? true {
+            let fresh = readDiskCapacity()
+            capacity = (fresh.total, fresh.available, now)
+        }
+        let details = HardwareDetails(
+            fans: smc?.fans() ?? [],
+            watts: smc?.float("PSTR"),
+            diskTotal: capacity?.total,
+            diskAvailable: capacity?.available
+        )
+        lastDetails = details
+        return details
     }
 
     private func temperature(_ keys: [String]) -> TemperatureReading? {

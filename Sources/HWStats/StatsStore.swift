@@ -12,6 +12,10 @@ final class StatsStore {
     let helper = HelperClient()
     let alerts = AlertCenter()
 
+    @ObservationIgnored var isPanelOpen = false {
+        didSet { if isPanelOpen, !oldValue { refreshDetails() } }
+    }
+
     @ObservationIgnored private let sampler = Task.detached { HardwareSampler() }
     @ObservationIgnored private var sampling: Task<Void, Never>?
 
@@ -20,14 +24,22 @@ final class StatsStore {
         sampling = Task {
             let sampler = await sampler.value
             while !Task.isCancelled {
-                record(await sampler.sample())
-                try? await Task.sleep(for: .seconds(2), tolerance: .seconds(0.2))
+                record(await sampler.sample(detailed: isPanelOpen))
+                try? await Task.sleep(for: .seconds(2), tolerance: .seconds(isPanelOpen ? 0.2 : 0.5))
             }
         }
     }
 
     func stop() {
         sampling?.cancel()
+    }
+
+    /// Not a whole sample: rates over a few milliseconds would be noise.
+    private func refreshDetails() {
+        Task {
+            let details = await sampler.value.details()
+            snapshot?.apply(details)
+        }
     }
 
     private func record(_ snapshot: HardwareSnapshot) {

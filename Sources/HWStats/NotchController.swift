@@ -26,6 +26,7 @@ private final class FirstMouseHostingView<Content: View>: NSHostingView<Content>
 @MainActor
 final class NotchController: NSObject {
     private let model = PanelModel()
+    private let store: StatsStore
     private let panel = NotchPanel(
         contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false
     )
@@ -39,6 +40,7 @@ final class NotchController: NSObject {
     private var monitors: [Any] = []
 
     init(store: StatsStore) {
+        self.store = store
         super.init()
         panel.backgroundColor = .clear
         panel.isOpaque = false
@@ -160,6 +162,7 @@ final class NotchController: NSObject {
         panel.ignoresMouseEvents = !hover.isOpen
         if hover.isOpen { panel.orderFrontRegardless() }
         model.isExpanded = hover.isOpen
+        store.isPanelOpen = hover.isOpen
         if hover.isOpen { clearBanners() }
     }
 
