@@ -9,17 +9,21 @@ struct DashboardView: View {
     var body: some View {
         let snapshot = store.snapshot
         VStack(spacing: 8) {
-            HeaderStrip(snapshot: snapshot, notchSize: notchSize, helper: store.helper)
+            HeaderStrip(snapshot: snapshot, notchSize: notchSize, helper: store.helper, alerts: store.alerts)
             HStack(spacing: 8) {
                 LoadTile(title: "Процессор", load: snapshot?.cpuLoad, temperature: snapshot?.cpuTemp, history: store.cpuHistory)
                 LoadTile(title: "Видеокарта", load: snapshot?.gpuLoad, temperature: snapshot?.gpuTemp, history: store.gpuHistory)
                 MemoryTile(memory: snapshot?.memory, helper: store.helper)
                 DiskTile(disk: snapshot?.disk)
+                NetworkTile(network: snapshot?.network, history: store.networkHistory)
             }
             .frame(height: 138)
             FanSection(fans: snapshot?.fans, helper: store.helper)
         }
-        .onAppear { store.helper.refresh() }
+        .onAppear {
+            store.helper.refresh()
+            store.alerts.refreshAuthorization()
+        }
         .padding(.horizontal, 18)
         .padding(.bottom, 12)
     }
@@ -29,15 +33,19 @@ private struct HeaderStrip: View {
     let snapshot: HardwareSnapshot?
     let notchSize: CGSize
     let helper: HelperClient
+    let alerts: AlertCenter
 
     var body: some View {
         HStack(spacing: 0) {
-            HStack(spacing: 5) {
-                Circle().fill(thermal.color).frame(width: 8, height: 8)
-                Text(thermal.title)
+            HStack(spacing: 12) {
+                HStack(spacing: 5) {
+                    Circle().fill(thermal.color).frame(width: 8, height: 8)
+                    Text(thermal.title)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Тепловое состояние: \(thermal.title)")
+                if let temperature = snapshot?.batteryTemp { BatteryLabel(temperature: temperature) }
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Тепловое состояние: \(thermal.title)")
             .frame(maxWidth: .infinity, alignment: .leading)
 
             Color.clear.frame(width: notchSize.width > 0 ? notchSize.width + 12 : 0, height: 1)
@@ -45,7 +53,7 @@ private struct HeaderStrip: View {
             HStack(spacing: 10) {
                 Text("\(decimal(snapshot?.watts)) Вт")
                     .accessibilityLabel("Потребляемая мощность \(decimal(snapshot?.watts)) ватт")
-                SettingsMenu(helper: helper)
+                SettingsMenu(helper: helper, alerts: alerts)
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
         }
@@ -64,8 +72,24 @@ private struct HeaderStrip: View {
     }
 }
 
+private struct BatteryLabel: View {
+    let temperature: Double
+
+    var body: some View {
+        let isHot = temperature >= AlertMonitor.batteryHotAt
+        HStack(spacing: 4) {
+            Image(systemName: isHot ? "exclamationmark.triangle.fill" : "battery.100percent")
+            Text(degrees(temperature))
+        }
+        .foregroundStyle(isHot ? .orange : .primary)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Температура батареи: \(degrees(temperature))")
+    }
+}
+
 private struct SettingsMenu: View {
     let helper: HelperClient
+    @Bindable var alerts: AlertCenter
     @State private var status = SMAppService.mainApp.status
 
     var body: some View {
@@ -74,10 +98,17 @@ private struct SettingsMenu: View {
             if status == .requiresApproval {
                 Button("Разрешить в Системных настройках…") { SMAppService.openSystemSettingsLoginItems() }
             }
-            if helper.isRegistered {
-                Button("Удалить помощник") { Task { await helper.unregister() } }
+            Divider()
+            Toggle("Предупреждения о перегреве и памяти", isOn: $alerts.isEnabled)
+            Button("Показать пример предупреждения") { alerts.showSample() }
+            if alerts.isDenied {
+                Button("Разрешить уведомления в Системных настройках…") { alerts.openSystemSettings() }
             }
             Divider()
+            if helper.isRegistered {
+                Button("Отключить ручное управление…", action: confirmDisablingControl)
+                Divider()
+            }
             Button("Выйти") { NSApp.terminate(nil) }
         } label: {
             Image(systemName: "gearshape.fill")
@@ -87,6 +118,28 @@ private struct SettingsMenu: View {
         .menuIndicator(.hidden)
         .fixedSize()
         .accessibilityLabel("Настройки")
+    }
+
+    private func confirmDisablingControl() {
+        // The notch panel sits above modal windows and would cover the question.
+        alerts.closePanel?()
+        Task {
+            NSApp.activate()
+            let alert = NSAlert()
+            alert.messageText = "Отключить ручное управление?"
+            alert.informativeText = "Вентиляторами снова будет управлять macOS, очистка кэша станет недоступна. "
+                + "Показатели останутся. Включить обратно можно в панели."
+            alert.addButton(withTitle: "Отключить")
+            alert.addButton(withTitle: "Отмена").keyEquivalent = "\u{1b}"
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+            await helper.unregister()
+            // The panel is closed, and opening it clears the error.
+            if helper.isRegistered, let message = helper.message {
+                let failure = NSAlert()
+                failure.messageText = message
+                failure.runModal()
+            }
+        }
     }
 
     private func setLaunchAtLogin(_ enabled: Bool) {
@@ -243,6 +296,36 @@ private struct DiskTile: View {
             Text("↓ \(read) МБ/с").foregroundStyle(.secondary)
             Text("↑ \(write) МБ/с").foregroundStyle(.secondary)
         }
+    }
+}
+
+private struct NetworkTile: View {
+    let network: NetworkReading?
+    let history: [Double]
+
+    var body: some View {
+        let down = speed(network?.receivedBytesPerSecond)
+        let up = speed(network?.sentBytesPerSecond)
+        // The floor keeps the noise of an idle connection flat.
+        let peak = max(history.max() ?? 0, 100_000)
+        Tile(title: "Сеть", summary: "приём \(down.spoken), отдача \(up.spoken)") {
+            Text("↓ \(down.short)").font(.system(size: 20, weight: .semibold)).frame(height: 29)
+            Text("↑ \(up.short)").foregroundStyle(.secondary)
+            Sparkline(values: history.map { $0 / peak })
+                .stroke(.mint, style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
+                .frame(maxHeight: .infinity)
+                .background(.white.opacity(0.04))
+        }
+    }
+
+    private func speed(_ bytes: Double?) -> (short: String, spoken: String) {
+        guard let bytes else { return ("—", "неизвестно") }
+        if bytes >= 999_500 {
+            let value = decimal(bytes / 1e6)
+            return ("\(value) МБ/с", "\(value) мегабайт в секунду")
+        }
+        let value = Int((bytes / 1e3).rounded())
+        return ("\(value) КБ/с", "\(value) килобайт в секунду")
     }
 }
 

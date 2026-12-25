@@ -6,8 +6,11 @@ final class StatsStore {
     private(set) var snapshot: HardwareSnapshot?
     private(set) var cpuHistory: [Double] = []
     private(set) var gpuHistory: [Double] = []
+    /// Received bytes per second.
+    private(set) var networkHistory: [Double] = []
 
     let helper = HelperClient()
+    let alerts = AlertCenter()
 
     @ObservationIgnored private let sampler = Task.detached { HardwareSampler() }
     @ObservationIgnored private var sampling: Task<Void, Never>?
@@ -31,6 +34,8 @@ final class StatsStore {
         self.snapshot = snapshot
         append(snapshot.cpuLoad, to: &cpuHistory)
         append(snapshot.gpuLoad, to: &gpuHistory)
+        append(snapshot.network.receivedBytesPerSecond, to: &networkHistory)
+        alerts.process(snapshot)
         Task { await helper.poll() }
     }
 

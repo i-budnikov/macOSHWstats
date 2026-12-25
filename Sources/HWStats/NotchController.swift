@@ -8,6 +8,8 @@ final class PanelModel {
     var isExpanded = false
     var notchSize = CGSize.zero
     var hasNotch = false
+    /// The banner to show while the panel is closed.
+    var alert: AlertContent?
 }
 
 private final class NotchPanel: NSPanel {
@@ -31,6 +33,8 @@ final class NotchController: NSObject {
     private var hover = HoverState()
     private var openTimer: Timer?
     private var closeTimer: Timer?
+    private var bannerTimer: Timer?
+    private var queuedAlerts: [AlertContent] = []
     private var isTrackingMenu = false
     private var monitors: [Any] = []
 
@@ -68,6 +72,9 @@ final class NotchController: NSObject {
         center.addObserver(self, selector: #selector(menuBegan), name: NSMenu.didBeginTrackingNotification, object: nil)
         center.addObserver(self, selector: #selector(menuEnded), name: NSMenu.didEndTrackingNotification, object: nil)
 
+        store.alerts.showBanner = { [weak self] in self?.show($0) }
+        store.alerts.closePanel = { [weak self] in self?.close() }
+
         // The pointer may already be resting on the notch.
         evaluate()
     }
@@ -75,6 +82,33 @@ final class NotchController: NSObject {
     func close() {
         hover = HoverState()
         apply()
+        clearBanners()
+    }
+
+    /// Ignored while the panel is open: the system notification covers it.
+    private func show(_ alert: AlertContent) {
+        guard !hover.isOpen else { return }
+        queuedAlerts.append(alert)
+        if bannerTimer == nil { showNextBanner() }
+    }
+
+    private func showNextBanner() {
+        guard !queuedAlerts.isEmpty else { return clearBanners() }
+        panel.orderFrontRegardless()
+        model.alert = queuedAlerts.removeFirst()
+        bannerTimer = timer(after: 5, repeats: false) { [weak self] in
+            guard let self else { return }
+            model.alert = nil
+            // Let it collapse before the next one grows.
+            bannerTimer = timer(after: 0.6, repeats: false) { [weak self] in self?.showNextBanner() }
+        }
+    }
+
+    private func clearBanners() {
+        bannerTimer?.invalidate()
+        bannerTimer = nil
+        queuedAlerts = []
+        model.alert = nil
     }
 
     @objc private func screensChanged() {
@@ -115,22 +149,25 @@ final class NotchController: NSObject {
 
         // A resting pointer sends no events, so the dwell needs its own wake-up.
         if !hover.isOpen, hover.isPending, openTimer?.isValid != true {
-            openTimer = timer(after: HoverState.openDelay + 0.005, repeats: false)
+            openTimer = timer(after: HoverState.openDelay + 0.005, repeats: false) { [weak self] in self?.evaluate() }
         }
     }
 
     private func apply() {
         openTimer?.invalidate()
         closeTimer?.invalidate()
-        closeTimer = hover.isOpen ? timer(after: 1.0 / 15, repeats: true) : nil
+        closeTimer = hover.isOpen ? timer(after: 1.0 / 15, repeats: true) { [weak self] in self?.evaluate() } : nil
         panel.ignoresMouseEvents = !hover.isOpen
         if hover.isOpen { panel.orderFrontRegardless() }
         model.isExpanded = hover.isOpen
+        if hover.isOpen { clearBanners() }
     }
 
-    private func timer(after interval: TimeInterval, repeats: Bool) -> Timer {
-        let timer = Timer(timeInterval: interval, repeats: repeats) { [weak self] _ in
-            MainActor.assumeIsolated { self?.evaluate() }
+    private func timer(
+        after interval: TimeInterval, repeats: Bool, action: @escaping @MainActor @Sendable () -> Void
+    ) -> Timer {
+        let timer = Timer(timeInterval: interval, repeats: repeats) { _ in
+            MainActor.assumeIsolated { action() }
         }
         // Common modes keep it running while a menu is tracked.
         RunLoop.main.add(timer, forMode: .common)

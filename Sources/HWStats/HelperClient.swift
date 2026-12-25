@@ -53,7 +53,7 @@ final class HelperClient {
             refresh()
         } catch {
             refresh()
-            errorMessage = "Не удалось удалить помощника: \(error.localizedDescription)"
+            errorMessage = "Не удалось отключить ручное управление: \(error.localizedDescription)"
         }
     }
 

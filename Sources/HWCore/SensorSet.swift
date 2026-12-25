@@ -35,6 +35,11 @@ public struct SensorSet: Sendable, Equatable {
         return SensorSet(cpu: floats(["Tp", "Te"]), gpu: floats(["Tg"]))
     }
 
+    /// Batteries are normally cooler than the CPU sensor limits allow and may well read exactly 40.
+    static func batteryReading(_ values: [Double]) -> Double? {
+        values.filter { $0 > 0 && $0 <= 100 }.max()
+    }
+
     static func reading(_ values: [Double]) -> TemperatureReading? {
         // Exactly 40.0 is the placeholder reported by inactive sensors.
         let valid = values.filter { (15...120).contains($0) && $0 != 40 }

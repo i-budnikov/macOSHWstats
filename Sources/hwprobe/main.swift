@@ -34,6 +34,8 @@ func describe(_ snapshot: HardwareSnapshot) {
     }
     print("Disk:       \(gigabytes(snapshot.disk.available)) free of \(gigabytes(snapshot.disk.total))")
     print("Disk I/O:   read \(rate(snapshot.disk.readBytesPerSecond)), write \(rate(snapshot.disk.writeBytesPerSecond))")
+    print("Network:    down \(rate(snapshot.network.receivedBytesPerSecond)), up \(rate(snapshot.network.sentBytesPerSecond))")
+    print("Battery:    \(snapshot.batteryTemp.map { String(format: "%.1f °C", $0) } ?? "n/a")")
     if snapshot.fans.isEmpty { print("Fans:       none") }
     for fan in snapshot.fans {
         print(String(
