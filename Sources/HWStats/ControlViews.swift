@@ -7,13 +7,17 @@ struct PurgeControl: View {
     var body: some View {
         Group {
             if helper.isPurging {
-                ProgressView().controlSize(.small).accessibilityLabel("Очистка кэша")
+                ProgressView().controlSize(.small).accessibilityLabel("Clearing cache")
             } else if let result = helper.purgeResult {
-                Text(result).foregroundStyle(.secondary).help(result)
+                Text(result)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+                    .help(result)
             } else {
-                Button("Очистить кэш") { Task { await helper.purge() } }
+                Button("Clear Cache") { Task { await helper.purge() } }
                     .controlSize(.small)
-                    .help("Сбрасывает файловый кэш. Память программ не затрагивается.")
+                    .help("Clears the file cache. App memory isn’t affected.")
             }
         }
         .frame(maxWidth: .infinity, minHeight: 20)
@@ -27,7 +31,7 @@ struct FanSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("Вентиляторы").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                Text("Fans").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
                 Spacer()
                 if fans?.isEmpty == false { FanControls(helper: helper) }
             }
@@ -37,7 +41,7 @@ struct FanSection: View {
                     ForEach(fans) { FanView(fan: $0) }
                 }
             } else {
-                Text(fans == nil ? "—" : "В этом Mac нет вентиляторов").font(.system(size: 12))
+                Text(fans == nil ? "—" : String(localized: "This Mac has no fans")).font(.system(size: 12))
             }
             if let message = helper.message {
                 Label(message, systemImage: "info.circle")
@@ -59,10 +63,10 @@ private struct FanControls: View {
 
         var title: String {
             switch self {
-            case .auto: "Авто"
-            case .off: "Выкл"
-            case .manual: "Вручную"
-            case .max: "Макс"
+            case .auto: String(localized: "Auto", comment: "Fan mode: macOS controls the fans")
+            case .off: String(localized: "Off", comment: "Fan mode: fans stopped")
+            case .manual: String(localized: "Manual", comment: "Fan mode: speed set with a slider")
+            case .max: String(localized: "Max", comment: "Fan mode: full speed")
             }
         }
     }
@@ -80,10 +84,10 @@ private struct FanControls: View {
                 }
                 .controlSize(.small)
                 .frame(width: 130)
-                .accessibilityLabel("Скорость вентиляторов")
+                .accessibilityLabel("Fan speed")
                 .onAppear { fraction = helper.manualFraction }
             }
-            Picker("Режим вентиляторов", selection: Binding(get: { choice }, set: select)) {
+            Picker("Fan mode", selection: Binding(get: { choice }, set: select)) {
                 ForEach(Choice.allCases, id: \.self) { Text($0.title) }
             }
             .pickerStyle(.segmented)
@@ -91,9 +95,9 @@ private struct FanControls: View {
             .labelsHidden()
             .fixedSize()
         case .requiresApproval:
-            Button("Разрешить в Системных настройках") { helper.enable() }.controlSize(.small)
+            Button("Allow in System Settings") { helper.enable() }.controlSize(.small)
         default:
-            Button("Включить управление") { helper.enable() }.controlSize(.small)
+            Button("Turn On Control") { helper.enable() }.controlSize(.small)
         }
     }
 

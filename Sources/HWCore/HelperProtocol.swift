@@ -22,9 +22,10 @@ public enum HelperService {
 }
 
 @objc public protocol HelperProtocol {
-    /// `data` is a JSON `FanMode`; the reply is an error message or nil.
-    func setFanMode(_ data: Data, reply: @escaping @Sendable (String?) -> Void)
+    /// `data` is a JSON `FanMode`; the reply is a JSON `HelperMessage` on failure, nil on success.
+    func setFanMode(_ data: Data, reply: @escaping @Sendable (Data?) -> Void)
     /// The reply is a JSON `FanStatus`.
     func fanStatus(reply: @escaping @Sendable (Data?) -> Void)
-    func purge(reply: @escaping @Sendable (String?) -> Void)
+    /// Replies as `setFanMode` does.
+    func purge(reply: @escaping @Sendable (Data?) -> Void)
 }

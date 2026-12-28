@@ -10,7 +10,7 @@ private final class Session: NSObject, HelperProtocol, Sendable {
         self.client = client
     }
 
-    func setFanMode(_ data: Data, reply: @escaping @Sendable (String?) -> Void) {
+    func setFanMode(_ data: Data, reply: @escaping @Sendable (Data?) -> Void) {
         service.enqueue { [client] in reply($0.setFanMode(data, client: client)) }
     }
 
@@ -18,7 +18,7 @@ private final class Session: NSObject, HelperProtocol, Sendable {
         service.enqueue { reply($0.status()) }
     }
 
-    func purge(reply: @escaping @Sendable (String?) -> Void) {
+    func purge(reply: @escaping @Sendable (Data?) -> Void) {
         service.enqueue { $0.purge(reply: reply) }
     }
 }

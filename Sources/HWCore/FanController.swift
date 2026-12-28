@@ -12,13 +12,13 @@ public enum FanControlError: Error, Equatable {
     case invalidValue
     case unreadable(String)
 
-    public static func message(for error: any Error) -> String {
+    public static func message(for error: any Error) -> HelperMessage {
         switch error {
-        case FanControlError.noFans: "Вентиляторы не найдены"
-        case FanControlError.invalidValue: "Недопустимая скорость вентиляторов"
-        case let FanControlError.unreadable(key): "Не удалось прочитать \(key) из SMC"
-        case let SMCError.result(code): "SMC отклонил запись (код 0x\(String(code, radix: 16)))"
-        default: "Не удалось управлять вентиляторами"
+        case FanControlError.noFans: .noFans
+        case FanControlError.invalidValue: .invalidSpeed
+        case let FanControlError.unreadable(key): .unreadableKey(key)
+        case let SMCError.result(code): .smcRejected(code: code)
+        default: .controlFailed
         }
     }
 }

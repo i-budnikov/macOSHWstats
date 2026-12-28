@@ -75,7 +75,7 @@ func refusalKeepsTheCurrentMode(current: FanMode) {
 @Test func unknownClientCannotChangeAnything() {
     let rig = Rig()
     let error = rig.session.setMode(.max, client: 2)
-    #expect(error == "Соединение закрыто")
+    #expect(error == .connectionClosed)
     #expect(rig.fans.writes.isEmpty)
 }
 
@@ -84,7 +84,7 @@ func refusalKeepsTheCurrentMode(current: FanMode) {
     rig.enter(.max)
     rig.fans.values["F1Md"] = 0
     rig.session.tick()
-    #expect(rig.session.status == FanStatus(mode: .auto, message: "Система вернула себе управление вентиляторами"))
+    #expect(rig.session.status == FanStatus(mode: .auto, message: .systemTookControl))
     #expect(rig.fans.writes == restored)
 }
 
@@ -94,7 +94,7 @@ func refusalKeepsTheCurrentMode(current: FanMode) {
     #expect(rig.fans.writes.isEmpty)
     rig.enter(.off)
     rig.session.willSleep()
-    #expect(rig.session.status == FanStatus(mode: .auto, message: "Mac уходил в сон, вентиляторы снова в режиме «Авто»"))
+    #expect(rig.session.status == FanStatus(mode: .auto, message: .slept))
     #expect(rig.fans.writes == restored)
 }
 
@@ -104,7 +104,7 @@ func refusalKeepsTheCurrentMode(current: FanMode) {
     rig.fans.refusals["F0Md=0"] = 1
     let error = rig.session.setMode(.auto, client: 1)
     rig.session.disconnected(1)
-    #expect(error == "Не удалось вернуть режим «Авто», повторяю")
+    #expect(error == .restoreFailed)
     #expect(rig.session.restoreFailed)
     #expect(rig.session.needsTicks)
     #expect(!rig.session.canExit)
@@ -120,7 +120,7 @@ func refusalKeepsTheCurrentMode(current: FanMode) {
     let rig = Rig()
     rig.fans.refusals["F1Md=1"] = 1
     let error = rig.session.setMode(.max, client: 1)
-    #expect(error == "SMC отклонил запись (код 0x82)")
+    #expect(error == .smcRejected(code: 0x82))
     #expect(rig.session.status == FanStatus(mode: .auto))
     #expect(rig.fans.values["F0Md"] == 0)
 }
@@ -134,14 +134,9 @@ func refusalKeepsTheCurrentMode(current: FanMode) {
 
 @Test(arguments: [FanMode.auto, .off, .max, .manual(0.25)])
 func modeSurvivesJSON(mode: FanMode) throws {
-    let status = FanStatus(mode: mode, message: "текст")
+    let status = FanStatus(mode: mode, message: .unreadableKey("F0Mx"))
     #expect(try JSONDecoder().decode(FanMode.self, from: JSONEncoder().encode(mode)) == mode)
     #expect(try JSONDecoder().decode(FanStatus.self, from: JSONEncoder().encode(status)) == status)
-}
-
-@Test func offLimitMessages() {
-    #expect(FanGuard.Refusal.tooHot(cpu: 65, limit: 65).message == "Процессор 65°: режим доступен только ниже 65°")
-    #expect(FanGuard.Trip.overheated(cpu: 75).message == "Процессор нагрелся до 75°, вентиляторы снова в режиме «Авто»")
 }
 
 private let cooledDown = FanStatus(mode: .auto, message: FanGuard.Trip.cooledDown(cpu: 54).message)
@@ -268,8 +263,10 @@ func autoAndOffEndTheEpisode(between: FanMode) {
     #expect(reads == 1)
 }
 
-@Test func coolDownAndManualLimitMessages() {
-    #expect(FanGuard.Trip.cooledDown(cpu: 54.4).message == "Процессор остыл до 54°, вентиляторы снова в режиме «Авто»")
-    #expect(FanGuard.Refusal.tooHot(cpu: 93, limit: 80).message == "Процессор 93°: режим доступен только ниже 80°")
-    #expect(FanGuard.Trip.overheated(cpu: 90).message == "Процессор нагрелся до 90°, вентиляторы снова в режиме «Авто»")
+@Test func guardReasonsBecomeMessages() {
+    #expect(FanGuard.Refusal.noTemperature.message == .noTemperatureToEnter)
+    #expect(FanGuard.Refusal.tooHot(cpu: 93, limit: 80).message == .tooHotToEnter(cpu: 93, limit: 80))
+    #expect(FanGuard.Trip.noTemperature.message == .temperatureLost)
+    #expect(FanGuard.Trip.overheated(cpu: 90).message == .overheated(cpu: 90))
+    #expect(FanGuard.Trip.cooledDown(cpu: 54.4).message == .cooledDown(cpu: 54.4))
 }

@@ -7,9 +7,9 @@ public enum FanMode: Codable, Sendable, Equatable {
 public struct FanStatus: Codable, Sendable, Equatable {
     public var mode: FanMode
     /// Why the fans returned to automatic control.
-    public var message: String?
+    public var message: HelperMessage?
 
-    public init(mode: FanMode, message: String? = nil) {
+    public init(mode: FanMode, message: HelperMessage? = nil) {
         self.mode = mode
         self.message = message
     }
@@ -22,11 +22,10 @@ public struct FanGuard: Sendable {
         case noTemperature
         case tooHot(cpu: Double, limit: Double)
 
-        public var message: String {
+        public var message: HelperMessage {
             switch self {
-            case .noTemperature: "Датчики температуры не читаются, режим не включён"
-            case let .tooHot(cpu, limit):
-                "Процессор \(Int(cpu.rounded()))°: режим доступен только ниже \(Int(limit))°"
+            case .noTemperature: .noTemperatureToEnter
+            case let .tooHot(cpu, limit): .tooHotToEnter(cpu: cpu, limit: limit)
             }
         }
     }
@@ -36,13 +35,11 @@ public struct FanGuard: Sendable {
         case overheated(cpu: Double)
         case cooledDown(cpu: Double)
 
-        public var message: String {
+        public var message: HelperMessage {
             switch self {
-            case .noTemperature: "Датчики температуры не читаются, вентиляторы снова в режиме «Авто»"
-            case let .overheated(cpu):
-                "Процессор нагрелся до \(Int(cpu.rounded()))°, вентиляторы снова в режиме «Авто»"
-            case let .cooledDown(cpu):
-                "Процессор остыл до \(Int(cpu.rounded()))°, вентиляторы снова в режиме «Авто»"
+            case .noTemperature: .temperatureLost
+            case let .overheated(cpu): .overheated(cpu: cpu)
+            case let .cooledDown(cpu): .cooledDown(cpu: cpu)
             }
         }
     }

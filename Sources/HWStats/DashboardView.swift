@@ -11,8 +11,8 @@ struct DashboardView: View {
         VStack(spacing: 8) {
             HeaderStrip(snapshot: snapshot, notchSize: notchSize, helper: store.helper, alerts: store.alerts)
             HStack(spacing: 8) {
-                LoadTile(title: "Процессор", load: snapshot?.cpuLoad, temperature: snapshot?.cpuTemp, history: store.cpuHistory)
-                LoadTile(title: "Видеокарта", load: snapshot?.gpuLoad, temperature: snapshot?.gpuTemp, history: store.gpuHistory)
+                LoadTile(title: String(localized: "CPU"), load: snapshot?.cpuLoad, temperature: snapshot?.cpuTemp, history: store.cpuHistory)
+                LoadTile(title: String(localized: "GPU"), load: snapshot?.gpuLoad, temperature: snapshot?.gpuTemp, history: store.gpuHistory)
                 MemoryTile(memory: snapshot?.memory, helper: store.helper)
                 DiskTile(disk: snapshot?.disk)
                 NetworkTile(network: snapshot?.network, history: store.networkHistory)
@@ -43,7 +43,7 @@ private struct HeaderStrip: View {
                     Text(thermal.title)
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Тепловое состояние: \(thermal.title)")
+                .accessibilityLabel("Thermal state: \(thermal.title)")
                 if let temperature = snapshot?.batteryTemp { BatteryLabel(temperature: temperature) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -51,8 +51,8 @@ private struct HeaderStrip: View {
             Color.clear.frame(width: notchSize.width > 0 ? notchSize.width + 12 : 0, height: 1)
 
             HStack(spacing: 10) {
-                Text("\(decimal(snapshot?.watts)) Вт")
-                    .accessibilityLabel("Потребляемая мощность \(decimal(snapshot?.watts)) ватт")
+                Text("\(decimal(snapshot?.watts)) W")
+                    .accessibilityLabel("Power draw \(decimal(snapshot?.watts)) watts")
                 SettingsMenu(helper: helper, alerts: alerts)
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
@@ -63,10 +63,10 @@ private struct HeaderStrip: View {
 
     private var thermal: (title: String, color: Color) {
         switch snapshot?.thermalState {
-        case .nominal: ("Норма", .green)
-        case .fair: ("Тепло", .yellow)
-        case .serious: ("Горячо", .orange)
-        case .critical: ("Критично", .red)
+        case .nominal: (String(localized: "Normal", comment: "Thermal state"), .green)
+        case .fair: (String(localized: "Warm", comment: "Thermal state"), .yellow)
+        case .serious: (String(localized: "Hot", comment: "Thermal state"), .orange)
+        case .critical: (String(localized: "Critical", comment: "Thermal state"), .red)
         default: ("—", .gray)
         }
     }
@@ -83,7 +83,7 @@ private struct BatteryLabel: View {
         }
         .foregroundStyle(isHot ? .orange : .primary)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Температура батареи: \(degrees(temperature))")
+        .accessibilityLabel("Battery temperature: \(degrees(temperature))")
     }
 }
 
@@ -94,22 +94,22 @@ private struct SettingsMenu: View {
 
     var body: some View {
         Menu {
-            Toggle("Запускать при входе", isOn: Binding(get: { status == .enabled }, set: setLaunchAtLogin))
+            Toggle("Launch at Login", isOn: Binding(get: { status == .enabled }, set: setLaunchAtLogin))
             if status == .requiresApproval {
-                Button("Разрешить в Системных настройках…") { SMAppService.openSystemSettingsLoginItems() }
+                Button("Allow in System Settings…") { SMAppService.openSystemSettingsLoginItems() }
             }
             Divider()
-            Toggle("Предупреждения о перегреве и памяти", isOn: $alerts.isEnabled)
-            Button("Показать пример предупреждения") { alerts.showSample() }
+            Toggle("Overheating and Memory Alerts", isOn: $alerts.isEnabled)
+            Button("Show Sample Alert") { alerts.showSample() }
             if alerts.isDenied {
-                Button("Разрешить уведомления в Системных настройках…") { alerts.openSystemSettings() }
+                Button("Allow Notifications in System Settings…") { alerts.openSystemSettings() }
             }
             Divider()
             if helper.isRegistered {
-                Button("Отключить ручное управление…", action: confirmDisablingControl)
+                Button("Turn Off Manual Control…", action: confirmDisablingControl)
                 Divider()
             }
-            Button("Выйти") { NSApp.terminate(nil) }
+            Button("Quit") { NSApp.terminate(nil) }
         } label: {
             Image(systemName: "gearshape.fill")
         }
@@ -117,7 +117,7 @@ private struct SettingsMenu: View {
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
-        .accessibilityLabel("Настройки")
+        .accessibilityLabel("Settings")
     }
 
     private func confirmDisablingControl() {
@@ -126,11 +126,13 @@ private struct SettingsMenu: View {
         Task {
             NSApp.activate()
             let alert = NSAlert()
-            alert.messageText = "Отключить ручное управление?"
-            alert.informativeText = "Вентиляторами снова будет управлять macOS, очистка кэша станет недоступна. "
-                + "Показатели останутся. Включить обратно можно в панели."
-            alert.addButton(withTitle: "Отключить")
-            alert.addButton(withTitle: "Отмена").keyEquivalent = "\u{1b}"
+            alert.messageText = String(localized: "Turn off manual control?")
+            alert.informativeText = String(localized: """
+                macOS will control the fans again, and clearing the cache won’t be available. \
+                Readings stay. You can turn control back on in the panel.
+                """)
+            alert.addButton(withTitle: String(localized: "Turn Off", comment: "Button confirming that manual control goes"))
+            alert.addButton(withTitle: String(localized: "Cancel")).keyEquivalent = "\u{1b}"
             guard alert.runModal() == .alertFirstButtonReturn else { return }
             await helper.unregister()
             // The panel is closed, and opening it clears the error.
@@ -167,7 +169,7 @@ private struct Tile<Content: View, Footer: View>: View {
                 Spacer(minLength: 0)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(title): \(summary)")
+            .accessibilityLabel(Text(verbatim: "\(title): \(summary)"))
             footer
         }
         .font(.system(size: 11))
@@ -195,11 +197,11 @@ private struct LoadTile: View {
         let percent = load.map { "\(Int(($0 * 100).rounded()))%" } ?? "—"
         let average = degrees(temperature?.average)
         let peak = degrees(temperature?.max)
-        Tile(title: title, summary: "загрузка \(percent), температура \(average), максимум \(peak)") {
+        Tile(title: title, summary: String(localized: "load \(percent), temperature \(average), maximum \(peak)")) {
             Text(percent).font(.system(size: 24, weight: .semibold))
             HStack(spacing: 4) {
                 TemperatureLabel(value: temperature?.average)
-                Text("макс \(peak)").foregroundStyle(.secondary)
+                Text("max \(peak)", comment: "Highest sensor temperature").foregroundStyle(.secondary)
             }
             Sparkline(values: history)
                 .stroke(.cyan, style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
@@ -250,26 +252,27 @@ private struct MemoryTile: View {
 
     var body: some View {
         let used = memory.map { decimal(Double($0.used) / 1_073_741_824) } ?? "—"
-        let total = memory.map { "\($0.total / 1_073_741_824)" } ?? "—"
+        let total = memory.map { String($0.total / 1_073_741_824) } ?? "—"
         let cached = memory.map { decimal(Double($0.cached) / 1_073_741_824) } ?? "—"
         let swap = memory?.swapUsed.flatMap { $0 > 0 ? decimal(Double($0) / 1_073_741_824) : nil }
         let (pressure, color): (String, Color) = switch memory?.pressure {
-        case .normal: ("нормальное", .green)
-        case .warning: ("повышенное", .yellow)
-        case .critical: ("критическое", .red)
+        case .normal: (String(localized: "normal", comment: "Memory pressure"), .green)
+        case .warning: (String(localized: "elevated", comment: "Memory pressure"), .yellow)
+        case .critical: (String(localized: "critical", comment: "Memory pressure"), .red)
         case nil: ("—", .gray)
         }
-        Tile(
-            title: "Память",
-            summary: "занято \(used) из \(total) гигабайт, кэш \(cached), "
-                + (swap.map { "своп \($0), " } ?? "") + "давление \(pressure)"
-        ) {
+        let summary = [
+            String(localized: "\(used) of \(total) gigabytes used, cache \(cached)"),
+            swap.map { String(localized: "swap \($0)") },
+            String(localized: "pressure \(pressure)"),
+        ].compactMap(\.self).joined(separator: ", ")
+        Tile(title: String(localized: "Memory"), summary: summary) {
             UsageValue(used: used, total: total)
             UsageBar(fraction: memory.map { Double($0.used) / Double($0.total) }, color: color)
-            Text("кэш \(cached) ГБ").foregroundStyle(.secondary)
-            if let swap { Text("своп \(swap) ГБ").foregroundStyle(.secondary) }
+            Text("cache \(cached) GB").foregroundStyle(.secondary)
+            if let swap { Text("swap \(swap) GB").foregroundStyle(.secondary) }
             if memory?.pressure == .warning || memory?.pressure == .critical {
-                Label("давление: \(pressure)", systemImage: "exclamationmark.triangle.fill").foregroundStyle(color)
+                Label("pressure: \(pressure)", systemImage: "exclamationmark.triangle.fill").foregroundStyle(color)
             }
         } footer: {
             PurgeControl(helper: helper)
@@ -288,13 +291,15 @@ private struct DiskTile: View {
         let read = decimal(disk?.readBytesPerSecond.map { $0 / 1e6 })
         let write = decimal(disk?.writeBytesPerSecond.map { $0 / 1e6 })
         Tile(
-            title: "Диск",
-            summary: "занято \(usedText) из \(totalText) гигабайт, чтение \(read), запись \(write) мегабайт в секунду"
+            title: String(localized: "Disk"),
+            summary: String(localized: """
+                \(usedText) of \(totalText) gigabytes used, reading \(read), writing \(write) megabytes per second
+                """)
         ) {
             UsageValue(used: usedText, total: totalText)
             UsageBar(fraction: used.flatMap { used in total.map { Double(used) / Double($0) } }, color: .blue)
-            Text("↓ \(read) МБ/с").foregroundStyle(.secondary)
-            Text("↑ \(write) МБ/с").foregroundStyle(.secondary)
+            Text(verbatim: "↓ " + String(localized: "\(read) MB/s")).foregroundStyle(.secondary)
+            Text(verbatim: "↑ " + String(localized: "\(write) MB/s")).foregroundStyle(.secondary)
         }
     }
 }
@@ -308,9 +313,9 @@ private struct NetworkTile: View {
         let up = speed(network?.sentBytesPerSecond)
         // The floor keeps the noise of an idle connection flat.
         let peak = max(history.max() ?? 0, 100_000)
-        Tile(title: "Сеть", summary: "приём \(down.spoken), отдача \(up.spoken)") {
-            Text("↓ \(down.short)").font(.system(size: 20, weight: .semibold)).frame(height: 29)
-            Text("↑ \(up.short)").foregroundStyle(.secondary)
+        Tile(title: String(localized: "Network"), summary: String(localized: "download \(down.spoken), upload \(up.spoken)")) {
+            Text(verbatim: "↓ \(down.short)").font(.system(size: 20, weight: .semibold)).frame(height: 29)
+            Text(verbatim: "↑ \(up.short)").foregroundStyle(.secondary)
             Sparkline(values: history.map { $0 / peak })
                 .stroke(.mint, style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
                 .frame(maxHeight: .infinity)
@@ -319,13 +324,13 @@ private struct NetworkTile: View {
     }
 
     private func speed(_ bytes: Double?) -> (short: String, spoken: String) {
-        guard let bytes else { return ("—", "неизвестно") }
+        guard let bytes else { return ("—", String(localized: "unknown", comment: "Network speed")) }
         if bytes >= 999_500 {
             let value = decimal(bytes / 1e6)
-            return ("\(value) МБ/с", "\(value) мегабайт в секунду")
+            return (String(localized: "\(value) MB/s"), String(localized: "\(value) megabytes per second"))
         }
-        let value = Int((bytes / 1e3).rounded())
-        return ("\(value) КБ/с", "\(value) килобайт в секунду")
+        let value = String(Int((bytes / 1e3).rounded()))
+        return (String(localized: "\(value) KB/s"), String(localized: "\(value) kilobytes per second"))
     }
 }
 
@@ -336,7 +341,7 @@ private struct UsageValue: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 3) {
             Text(used).font(.system(size: 24, weight: .semibold))
-            Text("/ \(total) ГБ").foregroundStyle(.secondary)
+            Text("/ \(total) GB").foregroundStyle(.secondary)
         }
         .frame(height: 29)
     }
@@ -364,8 +369,9 @@ struct FanView: View {
 
     var body: some View {
         let fraction = fan.max > 0 ? fan.rpm / fan.max : 0
-        let state = fan.isSpinning ? "вращается" : "стоит"
-        let rpm = "\(Int(fan.rpm.rounded())) об/мин"
+        let state = fan.isSpinning
+            ? String(localized: "spinning", comment: "Fan state") : String(localized: "stopped", comment: "Fan state")
+        let rpm = String(localized: "\(String(Int(fan.rpm.rounded()))) rpm")
         HStack(spacing: 8) {
             FanIcon(
                 // Coarse steps, so that rpm jitter does not restart the animation.
@@ -383,12 +389,8 @@ struct FanView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Вентилятор \(fan.id + 1): \(rpm), \(state)")
+        .accessibilityLabel("Fan \(String(fan.id + 1)): \(rpm), \(state)")
     }
-}
-
-private func decimal(_ value: Double?) -> String {
-    value?.formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "ru_RU"))) ?? "—"
 }
 
 private func degrees(_ value: Double?) -> String {

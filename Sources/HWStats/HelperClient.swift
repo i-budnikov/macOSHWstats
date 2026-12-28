@@ -21,7 +21,7 @@ final class HelperClient {
     var mode: FanMode { requestedMode ?? fanStatus.mode }
     /// What the helper last reported, without the pending request.
     var confirmedMode: FanMode { fanStatus.mode }
-    var message: String? { errorMessage ?? fanStatus.message }
+    var message: String? { errorMessage ?? fanStatus.message?.text }
     var isRegistered: Bool { status == .enabled || status == .requiresApproval }
 
     func refresh() {
@@ -40,7 +40,7 @@ final class HelperClient {
         refresh()
         // Registration "fails" while approval is pending; the status says so.
         if let failure, !isRegistered {
-            errorMessage = "Не удалось установить помощника: \(failure.localizedDescription)"
+            errorMessage = String(localized: "Couldn’t install the helper: \(failure.localizedDescription)")
         }
     }
 
@@ -53,7 +53,7 @@ final class HelperClient {
             refresh()
         } catch {
             refresh()
-            errorMessage = "Не удалось отключить ручное управление: \(error.localizedDescription)"
+            errorMessage = String(localized: "Couldn’t turn off manual control: \(error.localizedDescription)")
         }
     }
 
@@ -64,15 +64,15 @@ final class HelperClient {
         let request = requests
         requestedMode = mode
         errorMessage = nil
-        let reply: String?? = await call { $0.setFanMode(data, reply: $1) }
+        let reply: Data?? = await call { $0.setFanMode(data, reply: $1) }
         let fresh = await fetchStatus()
         // A newer request owns the UI from here on.
         guard request == requests else { return }
         requestedMode = nil
         if let fresh { fanStatus = fresh }
         switch reply {
-        case let .some(error): errorMessage = error
-        case .none: errorMessage = "Помощник не отвечает"
+        case let .some(error): errorMessage = error.map { HelperMessage(reply: $0).text }
+        case .none: errorMessage = String(localized: "The helper isn’t responding")
         }
         releaseIfIdle()
     }
@@ -93,17 +93,15 @@ final class HelperClient {
         guard !isPurging else { return }
         isPurging = true
         let before = MemoryReading.current()?.cached
-        let reply: String?? = await call { $0.purge(reply: $1) }
+        let reply: Data?? = await call { $0.purge(reply: $1) }
         let after = MemoryReading.current()?.cached
         isPurging = false
         switch reply {
-        case .none: purgeResult = "помощник не отвечает"
-        case let .some(.some(error)): purgeResult = error
+        case .none: purgeResult = String(localized: "no response", comment: "The helper did not answer the purge request")
+        case let .some(.some(error)): purgeResult = HelperMessage(reply: error).text
         case .some(.none):
             let freed = before.flatMap { before in after.map { before > $0 ? before - $0 : 0 } } ?? 0
-            let gigabytes = (Double(freed) / 1_073_741_824)
-                .formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "ru_RU")))
-            purgeResult = "очищено \(gigabytes) ГБ"
+            purgeResult = String(localized: "freed \(decimal(Double(freed) / 1_073_741_824)) GB")
         }
         releaseIfIdle()
         try? await Task.sleep(for: .seconds(5))
@@ -135,7 +133,7 @@ final class HelperClient {
     private func connect() -> NSXPCConnection? {
         if let connection { return connection }
         guard let requirement = HelperService.peerRequirement(identifier: HelperService.helperIdentifier) else {
-            errorMessage = "Приложение не подписано командой разработчика"
+            errorMessage = String(localized: "The app isn’t signed by a developer team")
             return nil
         }
         let connection = NSXPCConnection(machServiceName: HelperService.machService, options: .privileged)
@@ -157,7 +155,7 @@ final class HelperClient {
         drop()
         // The helper restores automatic control whenever its client goes away.
         if fanStatus.mode != .auto {
-            fanStatus = FanStatus(mode: .auto, message: "Связь с помощником потеряна, вентиляторы в режиме «Авто»")
+            fanStatus = FanStatus(mode: .auto, message: .connectionLost)
         }
     }
 

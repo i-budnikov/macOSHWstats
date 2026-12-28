@@ -1,0 +1,1055 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "/ %@ GB" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "/ %@ ГБ"
+          }
+        }
+      }
+    },
+    "%@ KB/s" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ КБ/с"
+          }
+        }
+      }
+    },
+    "%@ kilobytes per second" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ килобайт в секунду"
+          }
+        }
+      }
+    },
+    "%@ MB/s" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ МБ/с"
+          }
+        }
+      }
+    },
+    "%@ megabytes per second" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ мегабайт в секунду"
+          }
+        }
+      }
+    },
+    "%@ of %@ GB used" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ of %2$@ GB used"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Занято %1$@ из %2$@ ГБ"
+          }
+        }
+      }
+    },
+    "%@ of %@ gigabytes used, cache %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ of %2$@ gigabytes used, cache %3$@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "занято %1$@ из %2$@ гигабайт, кэш %3$@"
+          }
+        }
+      }
+    },
+    "%@ of %@ gigabytes used, reading %@, writing %@ megabytes per second" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ of %2$@ gigabytes used, reading %3$@, writing %4$@ megabytes per second"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "занято %1$@ из %2$@ гигабайт, чтение %3$@, запись %4$@ мегабайт в секунду"
+          }
+        }
+      }
+    },
+    "%@ rpm" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ об/мин"
+          }
+        }
+      }
+    },
+    "%@ W" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Вт"
+          }
+        }
+      }
+    },
+    "Allow in System Settings" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешить в Системных настройках"
+          }
+        }
+      }
+    },
+    "Allow in System Settings…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешить в Системных настройках…"
+          }
+        }
+      }
+    },
+    "Allow Notifications in System Settings…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешить уведомления в Системных настройках…"
+          }
+        }
+      }
+    },
+    "Already clearing" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очистка уже выполняется"
+          }
+        }
+      }
+    },
+    "Auto" : {
+      "comment" : "Fan mode: macOS controls the fans",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Авто"
+          }
+        }
+      }
+    },
+    "Average temperature %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Средняя температура %@"
+          }
+        }
+      }
+    },
+    "Battery Is Overheating" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Батарея перегрета"
+          }
+        }
+      }
+    },
+    "Battery temperature: %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Температура батареи: %@"
+          }
+        }
+      }
+    },
+    "cache %@ GB" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "кэш %@ ГБ"
+          }
+        }
+      }
+    },
+    "Can’t read temperature sensors, mode not turned on" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Датчики температуры не читаются, режим не включён"
+          }
+        }
+      }
+    },
+    "Can’t read temperature sensors. Fans are back on Auto" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Датчики температуры не читаются, вентиляторы снова в режиме «Авто»"
+          }
+        }
+      }
+    },
+    "Cancel" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отмена"
+          }
+        }
+      }
+    },
+    "Check which app is keeping the CPU busy." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверьте, какая программа его нагружает."
+          }
+        }
+      }
+    },
+    "Check which app is keeping the GPU busy." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверьте, какая программа её нагружает."
+          }
+        }
+      }
+    },
+    "Clear Cache" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очистить кэш"
+          }
+        }
+      }
+    },
+    "Clearing cache" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очистка кэша"
+          }
+        }
+      }
+    },
+    "Clears the file cache. App memory isn’t affected." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сбрасывает файловый кэш. Память программ не затрагивается."
+          }
+        }
+      }
+    },
+    "Connection closed" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Соединение закрыто"
+          }
+        }
+      }
+    },
+    "Couldn’t clear cache" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Очистка не удалась"
+          }
+        }
+      }
+    },
+    "Couldn’t control the fans" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось управлять вентиляторами"
+          }
+        }
+      }
+    },
+    "Couldn’t install the helper: %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось установить помощника: %@"
+          }
+        }
+      }
+    },
+    "Couldn’t read %@ from the SMC" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось прочитать %@ из SMC"
+          }
+        }
+      }
+    },
+    "Couldn’t read the helper’s reply" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось прочитать ответ помощника"
+          }
+        }
+      }
+    },
+    "Couldn’t start purge" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось запустить purge"
+          }
+        }
+      }
+    },
+    "Couldn’t switch back to Auto, retrying" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось вернуть режим «Авто», повторяю"
+          }
+        }
+      }
+    },
+    "Couldn’t turn off manual control: %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось отключить ручное управление: %@"
+          }
+        }
+      }
+    },
+    "CPU" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Процессор"
+          }
+        }
+      }
+    },
+    "CPU at %@°: available only below %@°" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CPU at %1$@°: available only below %2$@°"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Процессор %1$@°: режим доступен только ниже %2$@°"
+          }
+        }
+      }
+    },
+    "CPU cooled to %@°. Fans are back on Auto" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Процессор остыл до %@°, вентиляторы снова в режиме «Авто»"
+          }
+        }
+      }
+    },
+    "CPU Is Overheating" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Процессор перегрет"
+          }
+        }
+      }
+    },
+    "CPU reached %@°. Fans are back on Auto" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Процессор нагрелся до %@°, вентиляторы снова в режиме «Авто»"
+          }
+        }
+      }
+    },
+    "critical" : {
+      "comment" : "Memory pressure",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "критическое"
+          }
+        }
+      }
+    },
+    "Critical" : {
+      "comment" : "Thermal state",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Критично"
+          }
+        }
+      }
+    },
+    "Disk" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Диск"
+          }
+        }
+      }
+    },
+    "download %@, upload %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "download %1$@, upload %2$@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "приём %1$@, отдача %2$@"
+          }
+        }
+      }
+    },
+    "elevated" : {
+      "comment" : "Memory pressure",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "повышенное"
+          }
+        }
+      }
+    },
+    "Fan %@: %@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fan %1$@: %2$@, %3$@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вентилятор %1$@: %2$@, %3$@"
+          }
+        }
+      }
+    },
+    "Fan mode" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Режим вентиляторов"
+          }
+        }
+      }
+    },
+    "Fan speed" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скорость вентиляторов"
+          }
+        }
+      }
+    },
+    "Fans" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вентиляторы"
+          }
+        }
+      }
+    },
+    "freed %@ GB" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "очищено %@ ГБ"
+          }
+        }
+      }
+    },
+    "GPU" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видеокарта"
+          }
+        }
+      }
+    },
+    "GPU Is Overheating" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Видеокарта перегрета"
+          }
+        }
+      }
+    },
+    "Hot" : {
+      "comment" : "Thermal state",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Горячо"
+          }
+        }
+      }
+    },
+    "Invalid fan speed" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Недопустимая скорость вентиляторов"
+          }
+        }
+      }
+    },
+    "Launch at Login" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Запускать при входе"
+          }
+        }
+      }
+    },
+    "Let your Mac cool down." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дайте Mac остыть."
+          }
+        }
+      }
+    },
+    "load %@, temperature %@, maximum %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "load %1$@, temperature %2$@, maximum %3$@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "загрузка %1$@, температура %2$@, максимум %3$@"
+          }
+        }
+      }
+    },
+    "Lost connection to the helper. Fans are on Auto" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Связь с помощником потеряна, вентиляторы в режиме «Авто»"
+          }
+        }
+      }
+    },
+    "macOS took back control of the fans" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Система вернула себе управление вентиляторами"
+          }
+        }
+      }
+    },
+    "macOS will control the fans again, and clearing the cache won’t be available. Readings stay. You can turn control back on in the panel." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вентиляторами снова будет управлять macOS, очистка кэша станет недоступна. Показатели останутся. Включить обратно можно в панели."
+          }
+        }
+      }
+    },
+    "Manual" : {
+      "comment" : "Fan mode: speed set with a slider",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вручную"
+          }
+        }
+      }
+    },
+    "Max" : {
+      "comment" : "Fan mode: full speed",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Макс"
+          }
+        }
+      }
+    },
+    "max %@" : {
+      "comment" : "Highest sensor temperature",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "макс %@"
+          }
+        }
+      }
+    },
+    "Memory" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Память"
+          }
+        }
+      }
+    },
+    "Memory Is Almost Full" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Память почти заполнена"
+          }
+        }
+      }
+    },
+    "Network" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сеть"
+          }
+        }
+      }
+    },
+    "No fans found" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вентиляторы не найдены"
+          }
+        }
+      }
+    },
+    "no response" : {
+      "comment" : "The helper did not answer the purge request",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "помощник не отвечает"
+          }
+        }
+      }
+    },
+    "normal" : {
+      "comment" : "Memory pressure",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "нормальное"
+          }
+        }
+      }
+    },
+    "Normal" : {
+      "comment" : "Thermal state",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Норма"
+          }
+        }
+      }
+    },
+    "Off" : {
+      "comment" : "Fan mode: fans stopped",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выкл"
+          }
+        }
+      }
+    },
+    "Overheating and Memory Alerts" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Предупреждения о перегреве и памяти"
+          }
+        }
+      }
+    },
+    "Power draw %@ watts" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Потребляемая мощность %@ ватт"
+          }
+        }
+      }
+    },
+    "pressure %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "давление %@"
+          }
+        }
+      }
+    },
+    "pressure: %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "давление: %@"
+          }
+        }
+      }
+    },
+    "Quit" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выйти"
+          }
+        }
+      }
+    },
+    "Quit apps you don’t need." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Закройте ненужные программы."
+          }
+        }
+      }
+    },
+    "Sample: CPU Is Overheating" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пример: процессор перегрет"
+          }
+        }
+      }
+    },
+    "Settings" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Настройки"
+          }
+        }
+      }
+    },
+    "Show Sample Alert" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать пример предупреждения"
+          }
+        }
+      }
+    },
+    "spinning" : {
+      "comment" : "Fan state",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "вращается"
+          }
+        }
+      }
+    },
+    "stopped" : {
+      "comment" : "Fan state",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "стоит"
+          }
+        }
+      }
+    },
+    "swap %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "своп %@"
+          }
+        }
+      }
+    },
+    "swap %@ GB" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "своп %@ ГБ"
+          }
+        }
+      }
+    },
+    "Temperature %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Температура %@"
+          }
+        }
+      }
+    },
+    "The app isn’t signed by a developer team" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приложение не подписано командой разработчика"
+          }
+        }
+      }
+    },
+    "The helper isn’t responding" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Помощник не отвечает"
+          }
+        }
+      }
+    },
+    "The SMC rejected the write (code 0x%@)" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SMC отклонил запись (код 0x%@)"
+          }
+        }
+      }
+    },
+    "Thermal state: %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тепловое состояние: %@"
+          }
+        }
+      }
+    },
+    "This Mac has no fans" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этом Mac нет вентиляторов"
+          }
+        }
+      }
+    },
+    "Turn Off" : {
+      "comment" : "Button confirming that manual control goes",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отключить"
+          }
+        }
+      }
+    },
+    "Turn off manual control?" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отключить ручное управление?"
+          }
+        }
+      }
+    },
+    "Turn Off Manual Control…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отключить ручное управление…"
+          }
+        }
+      }
+    },
+    "Turn On Control" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включить управление"
+          }
+        }
+      }
+    },
+    "unknown" : {
+      "comment" : "Network speed",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "неизвестно"
+          }
+        }
+      }
+    },
+    "Unknown mode" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Неизвестный режим"
+          }
+        }
+      }
+    },
+    "Warm" : {
+      "comment" : "Thermal state",
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тепло"
+          }
+        }
+      }
+    },
+    "Your Mac went to sleep. Fans are back on Auto" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac уходил в сон, вентиляторы снова в режиме «Авто»"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

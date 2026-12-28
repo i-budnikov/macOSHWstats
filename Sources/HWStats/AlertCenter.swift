@@ -31,32 +31,41 @@ struct AlertContent: Equatable {
         self.kind = kind
         switch kind {
         case .cpuHot:
-            title = "Процессор перегрет"
-            value = "Средняя температура \(degrees(snapshot?.cpuTemp?.average))"
-            advice = "Проверьте, какая программа его нагружает."
+            title = String(localized: "CPU Is Overheating")
+            value = String(localized: "Average temperature \(degrees(snapshot?.cpuTemp?.average))")
+            advice = String(localized: "Check which app is keeping the CPU busy.")
         case .gpuHot:
-            title = "Видеокарта перегрета"
-            value = "Средняя температура \(degrees(snapshot?.gpuTemp?.average))"
-            advice = "Проверьте, какая программа её нагружает."
+            title = String(localized: "GPU Is Overheating")
+            value = String(localized: "Average temperature \(degrees(snapshot?.gpuTemp?.average))")
+            advice = String(localized: "Check which app is keeping the GPU busy.")
         case .batteryHot:
-            title = "Батарея перегрета"
-            value = "Температура \(degrees(snapshot?.batteryTemp))"
-            advice = "Дайте Mac остыть."
+            title = String(localized: "Battery Is Overheating")
+            value = String(localized: "Temperature \(degrees(snapshot?.batteryTemp))")
+            advice = String(localized: "Let your Mac cool down.")
         case .memoryFull:
-            let used = (Double(snapshot?.memory?.used ?? 0) / 1_073_741_824)
-                .formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "ru_RU")))
-            title = "Память почти заполнена"
-            value = "Занято \(used) из \((snapshot?.memory?.total ?? 0) / 1_073_741_824) ГБ"
-            advice = "Закройте ненужные программы."
+            let used = decimal(Double(snapshot?.memory?.used ?? 0) / 1_073_741_824)
+            let total = String((snapshot?.memory?.total ?? 0) / 1_073_741_824)
+            title = String(localized: "Memory Is Almost Full")
+            value = String(localized: "\(used) of \(total) GB used")
+            advice = String(localized: "Quit apps you don’t need.")
         }
     }
 
     /// What "show an example" presents.
-    init(sampleTitle: String) {
-        kind = .cpuHot
-        title = sampleTitle
-        value = "Средняя температура 92°"
-        advice = "Проверьте, какая программа его нагружает."
+    static var sample: AlertContent {
+        AlertContent(
+            kind: .cpuHot,
+            title: String(localized: "Sample: CPU Is Overheating"),
+            value: String(localized: "Average temperature \("92°")"),
+            advice: String(localized: "Check which app is keeping the CPU busy.")
+        )
+    }
+
+    private init(kind: HardwareAlert, title: String, value: String, advice: String) {
+        self.kind = kind
+        self.title = title
+        self.value = value
+        self.advice = advice
     }
 }
 
@@ -118,7 +127,7 @@ final class AlertCenter: NSObject, UNUserNotificationCenterDelegate {
 
     func showSample() {
         closePanel?()
-        present(AlertContent(sampleTitle: "Пример: процессор перегрет"))
+        present(.sample)
     }
 
     func refreshAuthorization() {

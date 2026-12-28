@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 executables=(HWStats HWStatsHelper)
 app=dist/HWStats.app
 
+scripts/check-strings.sh
 swift build -c release
 bin=$(swift build -c release --show-bin-path)
 
@@ -16,6 +17,8 @@ for name in "${executables[@]}"; do cp "$bin/$name" "$app/Contents/MacOS/"; done
 # Produces Assets.car and AppIcon.icns; Info.plist already names the icon.
 xcrun actool Resources/AppIcon.icon --compile "$app/Contents/Resources" --app-icon AppIcon --platform macosx \
     --minimum-deployment-target 27.0 --output-partial-info-plist "$(mktemp)" --errors --warnings >/dev/null
+
+xcrun xcstringstool compile Resources/Localizable.xcstrings --output-directory "$app/Contents/Resources"
 
 identity=${SIGN_IDENTITY:-$(security find-identity -v -p codesigning | awk '/"Apple Development/ {print $2; exit}')}
 if [[ -z $identity ]]; then

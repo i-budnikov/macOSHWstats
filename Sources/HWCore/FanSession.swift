@@ -10,7 +10,7 @@ public final class FanSession<Client: Hashable> {
     private let onTransition: (String) -> Void
 
     private var mode = FanMode.auto
-    private var message: String?
+    private var message: HelperMessage?
     private var fanGuard = FanGuard()
     private var owner: Client?
     private var clients: Set<Client> = []
@@ -42,11 +42,11 @@ public final class FanSession<Client: Hashable> {
     }
 
     /// Returns an error message, or nil on success.
-    public func setMode(_ requested: FanMode, client: Client) -> String? {
-        guard clients.contains(client) else { return "Соединение закрыто" }
+    public func setMode(_ requested: FanMode, client: Client) -> HelperMessage? {
+        guard clients.contains(client) else { return .connectionClosed }
         if requested == .auto {
             returnToAuto(nil, because: "requested")
-            return restoreFailed ? "Не удалось вернуть режим «Авто», повторяю" : nil
+            return restoreFailed ? .restoreFailed : nil
         }
         let temperature = cpuAverage()
         if let refusal = FanGuard.canEnter(requested, cpuAverage: temperature) {
@@ -72,23 +72,21 @@ public final class FanSession<Client: Hashable> {
         if mode == .auto {
             if restoreFailed { restore() }
         } else if let trip = fanGuard.check(mode, cpuAverage: cpuAverage()) {
-            returnToAuto(trip.message, because: trip.message)
+            returnToAuto(trip.message, because: "\(trip.message)")
         } else if !controller.isStillManual() {
-            let reason = "Система вернула себе управление вентиляторами"
-            returnToAuto(reason, because: reason)
+            returnToAuto(.systemTookControl, because: "system took control")
         }
     }
 
     public func willSleep() {
-        let reason = "Mac уходил в сон, вентиляторы снова в режиме «Авто»"
-        if mode != .auto { returnToAuto(reason, because: reason) }
+        if mode != .auto { returnToAuto(.slept, because: "sleep") }
     }
 
     public func reset() {
         returnToAuto(nil, because: "reset")
     }
 
-    private func returnToAuto(_ message: String?, because reason: String) {
+    private func returnToAuto(_ message: HelperMessage?, because reason: String) {
         if mode != .auto { onTransition("auto from \(mode): \(reason)") }
         mode = .auto
         owner = nil

@@ -58,19 +58,21 @@ actor FanService {
         sync()
     }
 
-    func setFanMode(_ data: Data, client: ObjectIdentifier) -> String? {
-        guard let requested = try? JSONDecoder().decode(FanMode.self, from: data) else { return "Неизвестный режим" }
+    func setFanMode(_ data: Data, client: ObjectIdentifier) -> Data? {
+        guard let requested = try? JSONDecoder().decode(FanMode.self, from: data) else {
+            return HelperMessage.unknownMode.reply
+        }
         let error = session.setMode(requested, client: client)
         sync()
-        return error
+        return error?.reply
     }
 
     func status() -> Data? {
         try? JSONEncoder().encode(session.status)
     }
 
-    func purge(reply: @escaping @Sendable (String?) -> Void) {
-        guard purging == nil else { return reply("Очистка уже выполняется") }
+    func purge(reply: @escaping @Sendable (Data?) -> Void) {
+        guard purging == nil else { return reply(HelperMessage.purgeBusy.reply) }
         let process = Process()
         process.executableURL = URL(filePath: "/usr/sbin/purge")
         process.terminationHandler = { @Sendable finished in
@@ -78,13 +80,13 @@ actor FanService {
             self.enqueue { service in
                 service.purging = nil
                 service.sync()
-                reply(succeeded ? nil : "Очистка не удалась")
+                reply(succeeded ? nil : HelperMessage.purgeFailed.reply)
             }
         }
         do {
             try process.run()
         } catch {
-            return reply("Не удалось запустить purge")
+            return reply(HelperMessage.purgeNotStarted.reply)
         }
         purging = process
         sync()
