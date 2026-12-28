@@ -98,6 +98,7 @@ private struct SettingsMenu: View {
             if status == .requiresApproval {
                 Button("Allow in System Settings…") { SMAppService.openSystemSettingsLoginItems() }
             }
+            LanguageMenu()
             Divider()
             Toggle("Overheating and Memory Alerts", isOn: $alerts.isEnabled)
             Button("Show Sample Alert") { alerts.showSample() }

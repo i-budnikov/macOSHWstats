@@ -592,6 +592,16 @@
         }
       }
     },
+    "Language" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Язык"
+          }
+        }
+      }
+    },
     "Launch at Login" : {
       "localizations" : {
         "ru" : {
@@ -903,6 +913,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "своп %@ ГБ"
+          }
+        }
+      }
+    },
+    "System Default" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Как в системе"
           }
         }
       }
