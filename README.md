@@ -18,6 +18,19 @@ open /Applications/HWStats.app
 ```
 Запускайте из `/Applications`: помощник привязан к расположению приложения, а `dist/` пересоздаётся при сборке.
 
+## Выпуск для других Mac
+Нужны членство в Apple Developer Program и сертификат `Developer ID Application` в связке ключей. Один раз сохраните
+доступ к нотаризации (спросит Apple Account, пароль приложения с account.apple.com и Team ID):
+```sh
+xcrun notarytool store-credentials hwstats
+```
+Затем:
+```sh
+scripts/release.sh                      # сборка, подпись, DMG, нотаризация: dist/HWStats-<версия>.dmg
+scripts/release.sh --dry-run            # только собрать пробный DMG, без Developer ID и нотаризации
+```
+Другое имя профиля задаётся в `NOTARY_PROFILE`.
+
 ## Управление вентиляторами и очистка кэша
 Нажмите «Включить управление» и разрешите HWStats в Системных настройках → Основные → Объекты входа.
 Отключить ручное управление (удалить помощника) можно в меню с шестерёнкой. Без него все показатели работают.

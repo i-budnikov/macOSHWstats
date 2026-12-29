@@ -26,10 +26,13 @@ if [[ -z $identity ]]; then
     identity=-
 fi
 
+sign=(codesign --force --options runtime --sign "$identity")
+# Notarization requires a secure timestamp; everyday builds stay independent of the network.
+if [[ -n ${RELEASE:-} ]]; then sign+=(--timestamp); fi
+
 # Nested code has to be signed before the bundle that contains it.
-codesign --force --options runtime --identifier com.ivanbudnikov.hwstats.helper --sign "$identity" \
-    "$app/Contents/MacOS/HWStatsHelper"
-codesign --force --options runtime --sign "$identity" "$app"
+"${sign[@]}" --identifier com.ivanbudnikov.hwstats.helper "$app/Contents/MacOS/HWStatsHelper"
+"${sign[@]}" "$app"
 
 for code in "$app/Contents/MacOS/HWStatsHelper" "$app"; do
     codesign --verify --strict --verbose=2 "$code"
