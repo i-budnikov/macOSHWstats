@@ -1,24 +1,25 @@
 #!/bin/bash
 set -euo pipefail
-cd "$(dirname "$0")/.."
+root_dir="$(cd "$(dirname "$0")/.." && pwd)"
 
 executables=(HWStats HWStatsHelper)
-app=dist/HWStats.app
+app="$root_dir/dist/HWStats.app"
+resources="$root_dir/Resources"
 
-scripts/check-strings.sh
-swift build -c release
-bin=$(swift build -c release --show-bin-path)
+"$root_dir/scripts/check-strings.sh"
+swift build --package-path "$root_dir" -c release
+bin=$(swift build --package-path "$root_dir" -c release --show-bin-path)
 
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Library/LaunchDaemons"
-cp Resources/Info.plist "$app/Contents/"
-cp Resources/com.ivanbudnikov.hwstats.helper.plist "$app/Contents/Library/LaunchDaemons/"
+cp "$resources/Info.plist" "$app/Contents/"
+cp "$resources/com.ivanbudnikov.hwstats.helper.plist" "$app/Contents/Library/LaunchDaemons/"
 for name in "${executables[@]}"; do cp "$bin/$name" "$app/Contents/MacOS/"; done
 # Produces Assets.car and AppIcon.icns; Info.plist already names the icon.
-xcrun actool Resources/AppIcon.icon --compile "$app/Contents/Resources" --app-icon AppIcon --platform macosx \
+xcrun actool "$resources/AppIcon.icon" --compile "$app/Contents/Resources" --app-icon AppIcon --platform macosx \
     --minimum-deployment-target 27.0 --output-partial-info-plist "$(mktemp)" --errors --warnings >/dev/null
 
-xcrun xcstringstool compile Resources/Localizable.xcstrings --output-directory "$app/Contents/Resources"
+xcrun xcstringstool compile "$resources/Localizable.xcstrings" --output-directory "$app/Contents/Resources"
 
 identity=${SIGN_IDENTITY:-$(security find-identity -v -p codesigning | awk '/"Apple Development/ {print $2; exit}')}
 if [[ -z $identity ]]; then
