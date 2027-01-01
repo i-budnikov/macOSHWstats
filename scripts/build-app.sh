@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-root_dir="$(cd "$(dirname "$0")/.." && pwd)"
+root_dir="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 
 executables=(HWStats HWStatsHelper)
 app="$root_dir/dist/HWStats.app"
